@@ -1,5 +1,6 @@
 import { settleWithin } from '@agent-device/host-kit/settle-within';
 import { escapeTerminalText } from '@agent-device/kernel/redaction';
+import { capturedCliExit } from './nidus-cli-capture.ts';
 
 const FLUSH_TIMEOUT_MS = 2000;
 
@@ -14,6 +15,8 @@ const FLUSH_TIMEOUT_MS = 2000;
  * rather than hanging the process.
  */
 export async function exitAfterFlush(code: number): Promise<never> {
+  const captured = capturedCliExit(code);
+  if (captured) return await captured;
   await settleWithin(drainStdio, FLUSH_TIMEOUT_MS);
   process.exit(code);
 }
