@@ -26,6 +26,7 @@ import {
 } from './app-parsers.ts';
 import { androidLaunchCategory, androidLauncherCategories } from './launcher-categories.ts';
 import { getAndroidAppState, getAndroidResumedActivity } from './window-state.ts';
+import { forgetAndroidDisplayOrientation } from './snapshot-capture.ts';
 
 /** The `open` refusals this module states in `error.details.reason`. */
 const ANDROID_APP_OPEN_REASONS = {
@@ -226,6 +227,8 @@ export async function openAndroidApp(
   app: string,
   optionsOrActivity?: OpenAndroidAppOptions | string,
 ): Promise<string | undefined> {
+  // A launched or closed app may set its own orientation; points are placed again after a capture.
+  forgetAndroidDisplayOrientation(device);
   return launchedAndroidPackage(await startAndroidApp(device, app, optionsOrActivity));
 }
 
@@ -650,6 +653,7 @@ export async function openAndroidDevice(device: DeviceInfo): Promise<void> {
 }
 
 export async function closeAndroidApp(device: DeviceInfo, app: string): Promise<void> {
+  forgetAndroidDisplayOrientation(device);
   await stopAndroidPackage(device, await resolveAndroidPackageToEnd(device, app, 'Close'));
 }
 
