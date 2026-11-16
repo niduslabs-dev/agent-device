@@ -1,8 +1,19 @@
 import { settleWithin } from '@agent-device/host-kit/settle-within';
 import { escapeTerminalText } from '@agent-device/kernel/redaction';
-import { capturedCliExit } from './nidus-cli-capture.ts';
 
 const FLUSH_TIMEOUT_MS = 2000;
+
+/** Ends a run without ending the process: a promise that never settles, or undefined to exit. */
+type CliExitInterceptor = (code: number) => Promise<never> | undefined;
+let exitInterceptor: CliExitInterceptor | undefined;
+
+/**
+ * Fork-only (Nidus Labs): lets a process that runs many CLI runs (the daemon's CLI worker) end one
+ * run at its exit instead of ending itself. An ordinary CLI process never sets it.
+ */
+export function interceptCliExit(interceptor: CliExitInterceptor): void {
+  exitInterceptor = interceptor;
+}
 
 /**
  * `process.exit()` truncates output still queued on `process.stdout`/`stderr`:
@@ -15,8 +26,8 @@ const FLUSH_TIMEOUT_MS = 2000;
  * rather than hanging the process.
  */
 export async function exitAfterFlush(code: number): Promise<never> {
-  const captured = capturedCliExit(code);
-  if (captured) return await captured;
+  const intercepted = exitInterceptor?.(code);
+  if (intercepted) return await intercepted;
   await settleWithin(drainStdio, FLUSH_TIMEOUT_MS);
   process.exit(code);
 }
