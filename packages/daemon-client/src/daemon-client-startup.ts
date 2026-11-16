@@ -122,7 +122,10 @@ export async function observeLocalDaemon(
     return null;
 
   const decision = await resolveDaemonTakeover(existing, {
-    onClientTransport: () => probeReusableDaemon(existing, settings.transportPreference, deadline),
+    onClientTransport: async () =>
+      options.clientTransportReachability === 'request'
+        ? { reachable: true }
+        : await probeReusableDaemon(existing, settings.transportPreference, deadline),
     onAnyAdvertisedTransport: () => probeReusableDaemon(existing, 'auto', deadline),
     refusedByHost: () => readRefusedAdvertisedConnect(existing),
   });
