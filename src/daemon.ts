@@ -21,7 +21,12 @@ async function runDaemon(): Promise<void> {
     composeDeps: async (input) => {
       const deps = await (await import('./daemon-composition.ts')).createDaemonRuntimeDeps(input);
       startupProgress.report('composition-loaded');
-      return deps;
+      // Fork-only (Nidus Labs): the native thin client's raw-argv route, loaded on its first use.
+      return {
+        ...deps,
+        nidusCliArgv: async (context) =>
+          await (await import('./nidus-cli-argv.ts')).runNidusCliArgv(context),
+      };
     },
   });
   let exitCode = 0;
