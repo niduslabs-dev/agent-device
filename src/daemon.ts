@@ -2,6 +2,7 @@ import { asAppError } from '@agent-device/kernel/errors';
 import { daemonStartupExitCode, reportDaemonClose, startDaemonRuntime } from '@agent-device/daemon';
 import { captureHostEnvironment } from '@agent-device/host-kit/process';
 import { openDaemonStartupProgress } from '@agent-device/daemon-contracts/daemon-startup-phases';
+import type { NidusCliWorkerHost } from './nidus-cli-worker-host.ts';
 
 // Captured once: the runtime resolves the state dir from this one host, so a relative
 // AGENT_DEVICE_STATE_DIR cannot land the daemon beside another directory's lock.
@@ -15,17 +16,23 @@ startupProgress.report('modules-loaded');
 // calls it before it acquires the registration, so startup order is unchanged, and the eager
 // closure of this entry stays exactly the operational server's (ADR 0019).
 async function runDaemon(): Promise<void> {
+  let nidusCliWorker: NidusCliWorkerHost | undefined;
   const runtime = await startDaemonRuntime({
     host,
     startupProgress,
     composeDeps: async (input) => {
       const deps = await (await import('./daemon-composition.ts')).createDaemonRuntimeDeps(input);
       startupProgress.report('composition-loaded');
-      // Fork-only (Nidus Labs): the native thin client's raw-argv route, loaded on its first use.
+      // Fork-only (Nidus Labs): the native thin client's raw-argv route. Its CLI worker process
+      // starts on the first such request.
       return {
         ...deps,
-        nidusCliArgv: async (context) =>
-          await (await import('./nidus-cli-argv.ts')).runNidusCliArgv(context, host),
+        nidusCliArgv: async (context) => {
+          nidusCliWorker ??= (await import('./nidus-cli-worker-host.ts')).createNidusCliWorkerHost(
+            host,
+          );
+          return await nidusCliWorker.run(context);
+        },
       };
     },
   });
@@ -51,6 +58,7 @@ async function runDaemon(): Promise<void> {
   if ((await reportDaemonClose({ closed: runtime.closed, stderr: process.stderr })).failed) {
     exitCode = 1;
   }
+  nidusCliWorker?.stop();
   process.exit(exitCode);
 }
 
