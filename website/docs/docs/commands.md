@@ -112,6 +112,8 @@ Select a device:
 
 - `--platform apple` covers iOS, tvOS, and macOS. Add `--target mobile|tv|desktop` to choose phone or tablet, TV, or desktop targets.
 - With no `--device`, `--udid`, or `--serial`, a command that needs one device prefers virtual over physical and booted over offline devices. If several still tie, such as two booted emulators, it fails with `AMBIGUOUS_MATCH` and lists the candidates. Commands inside a session use the session's device.
+- `--device` matches a name without case and treats `_` and spaces alike, so `dev_android36` and `dev android36` select the same AVD. Android emulators show their AVD name as written.
+- `boot`, `open`, `install`, `reinstall`, `shutdown`, `apps`, and `capabilities` accept a stopped AVD. Another command naming a stopped AVD fails with `DEVICE_NOT_FOUND`, `error.details.reason` `device_not_booted`, and a hint with the exact `agent-device boot --device "<name>" --platform android` command. It never boots the AVD itself.
 - Commands without `--session` use an implicit session for your worktree and platform. For named sessions and `--session-lock`, see [Sessions](/docs/sessions).
 
 Device claims and the daemon:
@@ -1800,6 +1802,7 @@ Platform support:
 
 - iOS `settings` works on simulators only.
 - macOS supports only `settings appearance` and `settings permission <grant|reset> <accessibility|screen-recording|input-monitoring>`.
+- `settings appearance` sets macOS appearance, iOS simulator appearance, or Android night mode. On Android and iOS simulators it reads the value back. It answers `Appearance is dark` when the device reports the new value, and `Appearance dark requested` when the read fails or differs. JSON output has `appearance`, `verified`, and `observed` when the device reports another value.
 - `settings location set <lat> <lon>` works on iOS simulators and Android emulators.
 - A target that does not serve a setting refuses it with `UNSUPPORTED_OPERATION` before anything changes.
 
