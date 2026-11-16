@@ -1043,9 +1043,11 @@ agent-device click @e1
 agent-device click @e1 --button secondary   # macOS secondary click / context menu
 agent-device click @e13,@e14                # one plan, one admission pass
 agent-device press @e13,@e14                # a two-key plan; up to 16 refs
+agent-device press General                  # Bare name: label, then value, then id
 agent-device focus @e2
 agent-device fill @e2 "text"          # Replace the field value
 agent-device fill @e2 "search" --delay-ms 100
+agent-device fill Search "wallpaper"  # Bare name: prefers the editable match
 printf %s "$PASSWORD" | agent-device fill @e2 --text-stdin   # Text from stdin, kept out of argv
 agent-device type "text"              # Type into focused field without clearing
 agent-device type "query" --delay-ms 100
@@ -1092,6 +1094,8 @@ agent-device diff screenshot --baseline before.png --out diff.png --json
 `diff screenshot` ranks the changed regions and writes the tinted diff PNG. Before you retry a coordinate press that produced no change, see [Screenshots](#media-and-logs).
 
 On iOS, a press on a control nested inside a larger touch control, such as a swipe action beside its row, refuses with `target_not_hittable` when the platform reports the control as not hittable. Reveal the control, for example by swiping its row, and take a new `snapshot -i`.
+
+A bare name such as `press General` or `fill Search "wallpaper"` is a text match, not a new target kind: it expands to a selector chain that tries `label`, then `value`, then `id`, each an exact match that ignores case. Within each key, `press`, `click` and `longpress` try a `hittable=true` match first, and `fill` tries an `editable=true` match first, so the field wins over a list row with the same label. When several matches remain at the first key that matches anything, the command fails with `AMBIGUOUS_MATCH` and the candidates, like any other selector. A token that starts with `@` is always a ref (use `label="@handle"` for a literal handle), a number is half of a point, and `key=value` tokens keep their selector meaning. `fill --text-stdin` takes no bare name, because a stray argument there may be the secret. An explicit selector such as `fill 'label="Search"'` keeps its meaning and is not narrowed.
 
 A comma-separated ref plan, such as `press @e13,@e14`, presses 2 to 16 refs as one command. Run `snapshot -i` first and copy the refs exactly. A refusal after the first press reports `details.dispatchedSteps`; plan again from a new `snapshot -i`. While script recording is armed, a plan needs `--no-record`. See `agent-device help press`.
 
