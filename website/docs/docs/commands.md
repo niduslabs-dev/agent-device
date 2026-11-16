@@ -1803,7 +1803,7 @@ Platform support:
 - iOS `settings` works on simulators only.
 - macOS supports only `settings appearance` and `settings permission <grant|reset> <accessibility|screen-recording|input-monitoring>`.
 - `settings appearance` sets macOS appearance, iOS simulator appearance, or Android night mode. On Android and iOS simulators it reads the value back. It answers `Appearance is dark` when the device reports the new value, and `Appearance dark requested` when the read fails or differs. JSON output has `appearance`, `verified`, and `observed` when the device reports another value.
-- In a session, `settings appearance` and `settings text-size <category>` wait for the UI to settle before they answer, with the same loop and budget as `--settle`. JSON output then has `settle` (`settled`, `waitedMs`, and the diff when the screen settled). The wait never fails the change. Without a session they answer right after the change.
+- In a session, `settings appearance` and `settings text-size <category>` wait for the UI to settle before they answer, with the same loop and budget as `--settle`. JSON output then has `settle` (`settled`, `waitedMs`, and the diff when the screen settled). A quiet screen with fewer than half the labeled elements it had before the change does not count as settled, because the app is still redrawing. If it stays that sparse for the whole budget, `settle` has `settled: false` and `reason: tree-sparser-than-baseline`. The wait never fails the change. Without a session they answer right after the change.
 - `settings location set <lat> <lon>` works on iOS simulators and Android emulators.
 - A target that does not serve a setting refuses it with `UNSUPPORTED_OPERATION` before anything changes.
 
