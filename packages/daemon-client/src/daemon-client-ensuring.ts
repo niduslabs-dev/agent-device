@@ -1,7 +1,7 @@
 import type { DaemonIdentity, EnsureDaemonOptions } from '@agent-device/contracts/client';
 import type { HostEnvironment } from '@agent-device/kernel/source-value';
 import { captureHostEnvironment } from '@agent-device/host-kit/process';
-import { createRequestCanceledError } from '@agent-device/kernel/errors';
+import { AppError, createRequestCanceledError } from '@agent-device/kernel/errors';
 import { resolveDaemonPaths } from '@agent-device/daemon-contracts/daemon-resolution';
 import type { DaemonTransport } from './daemon-client-request.ts';
 import type { DaemonInfo } from './daemon-client-metadata.ts';
@@ -100,15 +100,24 @@ export function withEnsuredDaemon(
   };
 }
 
-/** Whether a request sent to a daemon judged without a probe ran nowhere because nothing answered. */
+/**
+ * Whether a request sent to a daemon judged without a probe ran nowhere because nothing answered:
+ * the registration names no endpoint for the transport, or the connection itself failed
+ * (`daemonRequestSent: false`). Such a request may be ensured and sent again.
+ */
 async function refusedUnprobedRequest(
   judged: DaemonInfo | undefined,
   error: unknown,
 ): Promise<boolean> {
   if (!judged) return false;
   // Loaded on the failure only: the transport module is not part of what ensuring costs.
-  const { isDaemonRequestRefusedBeforeSend } = await import('./daemon-client-transport.ts');
-  return isDaemonRequestRefusedBeforeSend(error);
+  const { isDaemonTransportUnavailableError } = await import('./daemon-client-transport.ts');
+  if (isDaemonTransportUnavailableError(error)) return true;
+  return (
+    error instanceof AppError &&
+    error.details?.reason === 'daemon_transport_failure' &&
+    error.details.daemonRequestSent === false
+  );
 }
 
 /**

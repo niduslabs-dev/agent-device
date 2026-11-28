@@ -82,6 +82,18 @@ export function androidSnapshotViewportFromHelperMetadata(
   });
 }
 
+/**
+ * The viewport a snapshot publishes, after recording the display orientation the same capture read
+ * (`noteAndroidDisplayOrientation`), so the emulator input route places points in that rotation.
+ */
+export function androidSnapshotViewportNotingOrientation(
+  device: DeviceInfo,
+  metadata: AndroidSnapshotHelperMetadata,
+): SnapshotViewportSize | undefined {
+  noteAndroidDisplayOrientation(device, metadata);
+  return androidSnapshotViewportFromHelperMetadata(metadata);
+}
+
 /** The sole adapter from Android acquisition into daemon snapshot publication. */
 /**
  * A truncated or sparse capture can miss nodes that are on screen, so it cannot show that a node
