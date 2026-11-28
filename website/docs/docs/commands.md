@@ -978,7 +978,7 @@ Handle system alerts:
 Click or tap a UI target.
 
 ```bash
-agent-device click <x y|@ref|@ref,...|selector>
+agent-device click <x y|@ref|@ref,...|selector|name>
 ```
 
 | Option | What it does |
@@ -1004,7 +1004,7 @@ Exact behavior: `agent-device help click`.
 Short-press a UI target.
 
 ```bash
-agent-device press <x y|@ref|@ref,...|selector>
+agent-device press <x y|@ref|@ref,...|selector|name>
 ```
 
 Aliases: `tap`.
@@ -1110,7 +1110,7 @@ If rotation stops repeated iOS presses, inspect the screen before you continue w
 Replace text in a UI input.
 
 ```bash
-agent-device fill <x> <y> <text> | fill <@ref|selector> <text> | fill <x y|@ref|selector> --text-stdin
+agent-device fill <x> <y> <text> | fill <@ref|selector|name> <text> | fill <x y|@ref|selector> --text-stdin
 ```
 
 | Option | What it does |
@@ -1181,7 +1181,7 @@ agent-device wait 'id="field-phone" value="00 062 91 77"'
 Hold a UI target to open a context menu.
 
 ```bash
-agent-device longpress <x y|@ref|selector> [durationMs]
+agent-device longpress <x y|@ref|selector|name> [durationMs]
 ```
 
 Aliases: `long-press`.
