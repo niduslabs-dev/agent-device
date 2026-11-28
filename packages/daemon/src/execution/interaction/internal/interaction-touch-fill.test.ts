@@ -235,7 +235,8 @@ test('fill positionals sent straight to the daemon keep the refusal readFillTarg
     [['hunter2'], 'fill_target_missing'],
     [['', 'hunter2'], 'fill_target_missing'],
     [['e5', 'hunter2'], undefined],
-    [['Email', 'hunter2'], undefined],
+    // `Email hunter2` is a bare-name fill in the Nidus fork, so a half point stands in for it.
+    [['10', 'not-y', 'hunter2'], undefined],
     [['button=Email', 'hunter2'], undefined],
     [['label=pw secret', 'hunter2'], undefined],
   ] as const;

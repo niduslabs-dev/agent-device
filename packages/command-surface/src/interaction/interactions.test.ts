@@ -156,7 +156,8 @@ test('fill --record-as refuses unreadable targets with the shared decoder refusa
     [['pw-secret'], 'fill_target_missing'],
     [['', 'pw-secret'], 'fill_target_missing'],
     [['e5', 'pw-secret'], undefined],
-    [['Email', 'pw-secret'], undefined],
+    // `Email pw-secret` is a bare-name fill in the Nidus fork, so a half point stands in for it.
+    [['10', 'not-y', 'pw-secret'], undefined],
     [['button=Email', 'pw-secret'], undefined],
   ] as const) {
     let decoderError: unknown;
