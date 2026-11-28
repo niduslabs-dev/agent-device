@@ -1,5 +1,5 @@
 /**
- * Android emulator input through the emulator's own gRPC control interface (ADR 0041).
+ * Android emulator input through the emulator's own gRPC control interface (ADR 9002).
  *
  * A local emulator accepts mouse and key events on its gRPC port, which reaches the guest's virtual
  * touchscreen and keyboard in about a millisecond, without the snapshot helper's UiAutomation round

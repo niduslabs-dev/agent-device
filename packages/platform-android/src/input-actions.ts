@@ -79,7 +79,7 @@ export async function doubleTapAndroid(
   }
 }
 
-/** The emulator's gRPC key route (ADR 0041); `unavailable` leaves the key to the helper or adb. */
+/** The emulator's gRPC key route (ADR 9002); `unavailable` leaves the key to the helper or adb. */
 async function pressAndroidEmulatorKey(
   device: DeviceInfo,
   keyCode: number,
@@ -332,7 +332,7 @@ export async function focusAndroid(device: DeviceInfo, x: number, y: number): Pr
 }
 
 /**
- * The pan of an Android `scroll` that names no duration (ADR 0041). The controlled release eases
+ * The pan of an Android `scroll` that names no duration (ADR 9002). The controlled release eases
  * the finger to rest before it lifts, so the content stops without a fling at this length as well
  * (measured on the emulator over gRPC and through the helper). It travels about 10% less than a
  * 300 ms pan; a caller that needs that travel passes its own duration.

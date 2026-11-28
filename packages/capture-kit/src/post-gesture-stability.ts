@@ -30,7 +30,7 @@ const POST_GESTURE_STABILITY_SCHEDULE: ObservationSchedule = {
  * Defect 2 (#1542): a bounded extra budget used ONLY when a quiet signature
  * match (two consecutive polls agree) still equals the pre-gesture baseline on
  * the Apple synthesized-gesture lane, and the pair came from a producer whose
- * reads are not proven live (ADR 0040). XCTest's AX tree isn't proactively
+ * reads are not proven live (ADR 9001). XCTest's AX tree isn't proactively
  * resynced by a synthesized touch, so it can serve a stale-but-internally-
  * consistent read that two polls agree on without the screen having moved.
  *
@@ -70,12 +70,12 @@ export type PostGestureSurfaceReading<S> = Readonly<{
   /**
    * `live` when the producer re-queries the app on every read, so a baseline match cannot be a
    * cached tree a synthesized touch failed to resync. Absent means unproven: the reading earns no
-   * exemption from baseline distrust (ADR 0040).
+   * exemption from baseline distrust (ADR 9001).
    */
   readFreshness?: PostGestureReadFreshness | undefined;
 }>;
 
-/** Whether a reading's producer re-queries the live app on every read (ADR 0040). */
+/** Whether a reading's producer re-queries the live app on every read (ADR 9001). */
 export type PostGestureReadFreshness = 'live' | 'unproven';
 
 /**
@@ -189,7 +189,7 @@ function postGestureOutcome(
  *
  * A quiet pair whose reads are both `live` accepts the baseline match at once: the stale cached
  * tree the cap waits out cannot come from such a producer, and the quiet window itself already
- * proved the surface held still for one poll interval (ADR 0040). The no-effect claim still needs
+ * proved the surface held still for one poll interval (ADR 9001). The no-effect claim still needs
  * full-surface corroboration downstream.
  */
 export function decidePostGestureStabilityVerdict<S extends readonly unknown[]>(params: {

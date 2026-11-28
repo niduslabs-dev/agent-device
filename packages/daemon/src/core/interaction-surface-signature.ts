@@ -45,7 +45,7 @@ export function snapshotSurfaceComparisonKey(
 }
 
 /**
- * Whether this capture's producer re-queries the live app on every read (ADR 0040). A capture
+ * Whether this capture's producer re-queries the live app on every read (ADR 9001). A capture
  * without a producer, or with one this host does not list, is unproven.
  */
 export function snapshotPostGestureReadFreshness(

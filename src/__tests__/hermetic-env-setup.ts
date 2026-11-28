@@ -33,7 +33,7 @@ for (const name of AMBIENT_DAEMON_ENV_VARS) {
 }
 
 // A host with a running Android emulator registers it under the real home directory, and the
-// emulator gRPC input route (ADR 0041) would find it for every `emulator-5554` fixture: an extra
+// emulator gRPC input route (ADR 9002) would find it for every `emulator-5554` fixture: an extra
 // `adb emu avd name` call, then input sent to a real device. CI has no registration, so switching the
 // route off here makes a host with an emulator match CI. Tests of the route bind their own host
 // environment, which leaves it on.

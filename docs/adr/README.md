@@ -41,8 +41,6 @@
 | [0037 Web Session Devices](0037-web-session-devices.md) | web sessions as devices of their own, the session name rule, the `p_`/`t_` backend key and tenant isolation, and first-open locking for web |
 | [0038 Snapshot capture source routing](0038-snapshot-capture-source-routing.md) | the source router for multi-source owners, one fallback, refusal scopes, surface proof, and the producer registry |
 | [0039 Pre-dispatch admission](0039-pre-dispatch-admission.md) | one admission step for resolved-target input: ordered typed checks, one request-bound wait loop, one evidence path, and no extra reads for an idle target |
-| [0040 Post-gesture distrust by producer freshness](0040-post-gesture-distrust-by-producer-freshness.md) | the post-gesture distrust cap, the `postGestureRead` producer fact, and when a quiet pair that equals the pre-gesture tree settles at once |
-| [0041 Android emulator input over gRPC](0041-android-emulator-grpc-input.md) | input on a local Android emulator through its gRPC endpoint, endpoint discovery and identity, placing points in the panel's natural orientation, the fallback rule, and the weaker dispatch acknowledgement |
 
 ADRs record rationale.
 The registries and gates they describe are the current source of truth.
@@ -60,3 +58,12 @@ Use these shape conventions to keep ADRs inexpensive to consult:
   In Status, keep one line that states this deletion.
   In Status, also keep any accepted waiver or evidence gap that is still relevant.
 - If a gate enforces a rule, retain its rationale and a gate pointer instead of repeated rule details.
+
+## Nidus fork ADRs
+
+The fork numbers its own ADRs from 9001 so they never collide with upstream's.
+
+| ADR | Read when you touch… |
+| --- | --- |
+| [9001 Post-gesture distrust by producer freshness](9001-nidus-post-gesture-distrust-by-producer-freshness.md) | the post-gesture distrust cap, the `postGestureRead` producer fact, and when a quiet pair that equals the pre-gesture tree settles at once |
+| [9002 Android emulator input over gRPC](9002-nidus-android-emulator-grpc-input.md) | input on a local Android emulator through its gRPC endpoint, endpoint discovery and identity, placing points in the panel's natural orientation, the fallback rule, and the weaker dispatch acknowledgement |

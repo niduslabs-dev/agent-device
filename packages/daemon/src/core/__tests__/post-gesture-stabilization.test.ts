@@ -893,7 +893,7 @@ test('capturePostGestureStabilizedResult clears the pending record when a captur
   assert.equal(pendingSurfaceStabilization(session), undefined);
 });
 
-// --- ADR 0040: a live producer's baseline match settles at the first quiet pair ---
+// --- ADR 9001: a live producer's baseline match settles at the first quiet pair ---
 
 type ProducerOverride = Parameters<typeof makeSnapshotState>[1];
 

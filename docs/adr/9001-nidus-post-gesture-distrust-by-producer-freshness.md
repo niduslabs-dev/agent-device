@@ -1,4 +1,4 @@
-# ADR 0040: Post-gesture baseline distrust by producer freshness
+# ADR 9001: Post-gesture baseline distrust by producer freshness
 
 ## Status
 

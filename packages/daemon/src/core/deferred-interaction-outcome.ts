@@ -494,7 +494,7 @@ function supportsPostGestureStabilization(device: SessionState['device']): boole
  *
  * The baseline is stored for every Apple producer, because the no-effect claim (#1600) needs it.
  * Whether a baseline match is distrusted is decided per reading, from the producer's
- * `postGestureRead` fact (ADR 0040): a Simulator AX bridge pair settles at once.
+ * `postGestureRead` fact (ADR 9001): a Simulator AX bridge pair settles at once.
  */
 function requiresPostGestureBaselineDistrust(device: SessionState['device']): boolean {
   return isApplePlatform(device.platform);

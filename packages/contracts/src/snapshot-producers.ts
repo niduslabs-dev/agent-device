@@ -91,7 +91,7 @@ export type SnapshotProducerFacts = Readonly<{
    * `live`: two agreeing reads that still equal the pre-gesture tree prove the gesture moved
    * nothing, so post-gesture stabilization settles on that pair at once. `unproven`: the producer may
    * serve a cached tree that a synthesized touch did not resync (XCTest, #1542), so the loop keeps
-   * distrusting a baseline match until its cap (ADR 0040). A new producer states `unproven` until a
+   * distrusting a baseline match until its cap (ADR 9001). A new producer states `unproven` until a
    * device run shows otherwise.
    */
   postGestureRead: 'live' | 'unproven';

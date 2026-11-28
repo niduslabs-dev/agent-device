@@ -17,10 +17,10 @@ See `git log upstream/main..main` for the exact list. In short:
   no longer taps a field that already has focus.
 - Faster fills, key events, capture settling and daemon-client startup.
 - Android emulator input (taps, swipes, scrolls, back, home) goes through the emulator's own gRPC
-  endpoint instead of the snapshot helper (ADR 0041).
+  endpoint instead of the snapshot helper (ADR 9002).
 - iOS simulator taps and `back` button taps go through the simulator's digitizer instead of XCTest
-  (ADR 0005). Scrolls keep the XCTest drag (ADR 0040).
-- A default Android scroll pans for 120 ms instead of 300 ms (ADR 0041).
+  (ADR 0005). Scrolls keep the XCTest drag (ADR 9001).
+- A default Android scroll pans for 120 ms instead of 300 ms (ADR 9002).
 - iOS `back` still presses the back button when UIKit rests the navigation bar a rounding error
   off a whole point; upstream's exact frame comparison then refuses every `back` until the app
   restarts.
@@ -32,7 +32,8 @@ See `git log upstream/main..main` for the exact list. In short:
 
 Fork-only files use a `nidus` name so upstream rebases do not conflict:
 `.github/workflows/nidus-release.yml`, `scripts/nidus/`, `clients/nidus-native/`, the
-`nidus-*` modules under `src/` and `packages/`, and this page.
+`nidus-*` modules under `src/` and `packages/`, the ADRs from `docs/adr/9001-nidus-*` on, and
+this page.
 
 ## Native thin client
 
