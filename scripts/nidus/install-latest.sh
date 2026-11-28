@@ -65,8 +65,20 @@ fi
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-curl -fsSL -H 'Accept: application/vnd.github+json' -o "$work/release.json" "$release_url" ||
+# An anonymous API call shares the host's 60-an-hour limit with every other anonymous GitHub client
+# on it, so a logged-in gh's token goes along when there is one (5,000 an hour). The header reaches
+# curl on stdin, never in argv, where any process could read it. Asset downloads stay anonymous:
+# they are not API calls.
+api_auth=""
+if command -v gh >/dev/null 2>&1; then
+  api_token="$(gh auth token --hostname github.com 2>/dev/null || true)"
+  [ -n "$api_token" ] && api_auth="Authorization: Bearer $api_token"
+  unset api_token
+fi
+printf '%s\n' "$api_auth" |
+  curl -fsSL -H 'Accept: application/vnd.github+json' -H @- -o "$work/release.json" "$release_url" ||
   die "could not read release ${tag:-latest} of $REPO"
+unset api_auth
 
 # Prints: tag, then the .tgz URL and name, then the .sha256 URL. node is already required by the CLI.
 # shellcheck disable=SC2016 # The single-quoted text is JavaScript, not shell.
