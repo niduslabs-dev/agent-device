@@ -193,7 +193,7 @@ test.each([
     [['-s', 'emulator-5560', 'emu', 'avd', 'name']],
   ],
 ] as const)(
-  'Android inventory names an emulator from its AVD when %s',
+  'Android inventory names an emulator by its verbatim AVD name when %s',
   async (_case, propsOutput, consoleCalls) => {
     const calls: string[][] = [];
     const host = createHost(async (request) => {
@@ -214,7 +214,7 @@ test.each([
       scope,
     );
 
-    assert.equal(device?.name, 'Pixel 9');
+    assert.equal(device?.name, 'Pixel_9');
     assert.deepEqual(calls, consoleCalls);
   },
 );
