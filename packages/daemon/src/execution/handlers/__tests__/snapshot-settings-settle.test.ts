@@ -10,6 +10,7 @@ import {
 } from '../../../__tests__/support/snapshot-runtime-fixture.ts';
 import {
   androidDevice,
+  iosSimulatorDevice,
   makeSession,
   makeSessionStore,
   snapshotRequest,
@@ -46,10 +47,14 @@ beforeEach(() => {
   settleCalls.length = 0;
 });
 
-async function runSettings(positionals: string[], withSession: boolean) {
+async function runSettings(
+  positionals: string[],
+  withSession: boolean,
+  device: typeof androidDevice = androidDevice,
+) {
   const sessionStore = makeSessionStore();
   const sessionName = 'android-settings-settle';
-  const session = makeSession(sessionName, androidDevice);
+  const session = makeSession(sessionName, device);
   activateCompleteRefFrame(session);
   const ref = sessionStore.publish(sessionName, session);
   const req = snapshotRequest(sessionName, 'settings', { positionals });
@@ -63,7 +68,7 @@ async function runSettings(positionals: string[], withSession: boolean) {
     logPath: '/tmp/daemon.log',
     sessionStore,
     ref: withSession ? ref : undefined,
-    device: androidDevice,
+    device,
     parsed: parsed.parsed,
     inspectFacts: runtime.inspectFacts,
     bindDevice: runtime.bindDevice,
@@ -72,12 +77,14 @@ async function runSettings(positionals: string[], withSession: boolean) {
 }
 
 test.each([
-  ['appearance', 'dark'],
-  ['text-size', 'large'],
+  ['appearance', 'dark', 'Android', androidDevice],
+  ['appearance', 'dark', 'iOS', iosSimulatorDevice],
+  ['text-size', 'large', 'Android', androidDevice],
+  ['locale', 'fr_FR', 'Android', androidDevice],
 ])(
-  'settings %s %s in a session waits for the UI to settle after the write',
-  async (setting, state) => {
-    const response = await runSettings([setting, state], true);
+  'settings %s %s in a session on %s waits for the UI to settle after the write',
+  async (setting, state, _platform, device) => {
+    const response = await runSettings([setting, state], true, device);
 
     expect(response.ok).toBe(true);
     expect(response.ok && response.data?.settle).toEqual(SETTLED);
@@ -90,6 +97,15 @@ test.each([
 
 test('settings that do not redraw the UI answer without a settle wait', async () => {
   const response = await runSettings(['wifi', 'on'], true);
+
+  expect(response.ok).toBe(true);
+  expect(response.ok && response.data?.settle).toBeUndefined();
+  expect(settleCalls).toHaveLength(0);
+  expect(fixtureSettingsMutations).toHaveLength(1);
+});
+
+test('an iOS locale write answers without a settle wait, since running apps keep the old locale', async () => {
+  const response = await runSettings(['locale', 'fr_FR'], true, iosSimulatorDevice);
 
   expect(response.ok).toBe(true);
   expect(response.ok && response.data?.settle).toBeUndefined();

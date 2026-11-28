@@ -11,7 +11,8 @@ See `git log upstream/main..main` for the exact list. In short:
 - Snapshot text output prints frames (with their unit in the header), collapses keyboards and
   labels unlabeled buttons.
 - `press`, `click`, `longpress` and `fill` accept a bare name as the target.
-- Settings commands read appearance back and wait for the UI to settle afterwards.
+- Settings commands read appearance back. Appearance, text size and Android locale writes wait
+  for the UI to settle afterwards.
 - Android: stopped AVDs are reported as shut down, running emulators by their AVD name, and a fill
   no longer taps a field that already has focus.
 - Faster fills, key events, capture settling and daemon-client startup.

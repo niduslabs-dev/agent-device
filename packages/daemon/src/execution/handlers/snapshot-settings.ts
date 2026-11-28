@@ -11,6 +11,7 @@ import {
 } from '@agent-device/contracts/settings';
 import {
   settingDefinition,
+  settingRedrawsUi,
   type ReadableSetting,
   type SettingsTargetFamily,
 } from '@agent-device/contracts/settings-catalog';
@@ -241,7 +242,7 @@ async function planSettingsSettle(
   parsed: SettingsMutation,
   session: SessionState,
 ): Promise<(() => Promise<SettleObservation | undefined>) | undefined> {
-  if (settingDefinition(parsed.setting)?.redrawsUi !== true) return undefined;
+  if (!settingRedrawsUi(parsed.setting, settingsTargetFamily(session.device))) return undefined;
   // Lazy seam, as on the generic route: the settle loop runs the interaction runtime, which a
   // static edge would fold into the daemon-server type cycle.
   const { planImpliedSettleObservation } = await import('../generic-settle.ts');
