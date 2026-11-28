@@ -2,7 +2,7 @@
 
 Before changes to selector capture, polling, snapshot caching, or interaction fast paths, read this.
 These requirements apply across routes.
-ADRs 0002, 0004, 0005, 0011, 0014, 0015, and 0040 own their rationale and decisions.
+ADRs 0002, 0004, 0005, 0011, 0014, 0015, 0040 own their rationale and decisions.
 
 - Direct iOS selectors are a narrow fast path for simple one-term selectors.
   While post-gesture stabilization is pending, they are disabled.
