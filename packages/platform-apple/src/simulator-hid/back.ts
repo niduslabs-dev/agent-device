@@ -1,6 +1,6 @@
 import type { AppleRunnerCommandOptions } from '@agent-device/apple-runner';
 import type { DeviceInfo } from '@agent-device/kernel/device';
-import { AppError } from '@agent-device/kernel/errors';
+import { AppError, type ReasonTable } from '@agent-device/kernel/errors';
 import { runAppleRunnerCommand } from '../core/runner-client.ts';
 import {
   admitsSimulatorHidDevice,
@@ -47,6 +47,12 @@ export async function runIosInAppBack(
  * The point a `hostTapLookup` answered, or undefined when the runner finished the back itself. A
  * point that cannot be read leaves a lookup that tapped nothing, so it fails with nothing sent.
  */
+/** Why a host-tapped `back` refused before it tapped. */
+const HOST_BACK_TAP_REASONS = {
+  // The runner found the back button but answered no point the host can tap.
+  tapPointUnreadable: { reason: 'back_host_tap_point_unreadable' },
+} as const satisfies ReasonTable<'back'>;
+
 function readHostBackTap(
   result: Readonly<Record<string, unknown>>,
 ): SimulatorHidTapTarget | undefined {
@@ -56,7 +62,7 @@ function readHostBackTap(
     tap !== null && typeof tap === 'object' ? (tap as Record<string, unknown>) : {};
   if (![x, y, viewportWidth, viewportHeight].every(isFiniteNumber)) {
     throw new AppError('COMMAND_FAILED', 'back found the back button but got no point to tap.', {
-      reason: 'back_host_tap_point_unreadable',
+      reason: HOST_BACK_TAP_REASONS.tapPointUnreadable.reason,
       dispatched: 'no',
       hint: 'Retry back.',
     });

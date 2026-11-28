@@ -10,7 +10,7 @@
  * thrown with `dispatched: 'unknown'` and never falls back, so no input is sent twice.
  */
 import type { DeviceInfo } from '@agent-device/kernel/device';
-import { AppError, discloseDispatch } from '@agent-device/kernel/errors';
+import { AppError, discloseDispatch, type ReasonTable } from '@agent-device/kernel/errors';
 import { emitDiagnostic } from '@agent-device/host-kit/diagnostics';
 import { sleep } from '@agent-device/host-kit/retry';
 import { requireAndroidAdbHost } from './adb-host.ts';
@@ -248,12 +248,18 @@ function failedBeforeFirstStep(
   return 'unavailable';
 }
 
+/** Why emulator input over gRPC failed once it had sent part of a gesture. */
+const EMULATOR_GRPC_INPUT_REASONS = {
+  // A call failed after earlier steps reached the emulator, so the gesture may have partly landed.
+  inputFailed: { reason: 'android_emulator_grpc_input_failed' },
+} as const satisfies ReasonTable<'android input'>;
+
 function failedAfterSteps(error: unknown, kind: string, sent: number): unknown {
   const failure = new AppError(
     'COMMAND_FAILED',
     `Android emulator ${kind} input over gRPC failed`,
     {
-      reason: 'android_emulator_grpc_input_failed',
+      reason: EMULATOR_GRPC_INPUT_REASONS.inputFailed.reason,
       ...(error instanceof EmulatorGrpcCallError && error.grpcStatus !== undefined
         ? { grpcStatus: error.grpcStatus }
         : {}),

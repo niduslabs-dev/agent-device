@@ -10,7 +10,7 @@ import {
   type DeviceTarget,
   type WebSessionIdentity,
 } from '@agent-device/kernel/device';
-import { AppError } from '@agent-device/kernel/errors';
+import { AppError, type ReasonTable } from '@agent-device/kernel/errors';
 import type { EnvMap } from '@agent-device/kernel/source-value';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { resolveAndroidSerialAllowlist } from '@agent-device/kernel/device-isolation';
@@ -178,14 +178,17 @@ export async function resolveTargetDeviceSelection(
   );
 }
 
-/** `details.reason` when `--device` names a stopped emulator for a command that never boots one. */
-const DEVICE_NOT_BOOTED_REASON = 'device_not_booted';
+/** Why a command that never boots refuses the device `--device` names. */
+const DEVICE_NOT_BOOTED_REASONS = {
+  // `--device` names a stopped emulator; the hint carries the exact boot command.
+  deviceNotBooted: { reason: 'device_not_booted' },
+} as const satisfies ReasonTable<'device selection'>;
 
 /**
  * A command that never boots reads only running Android devices, so `--device` naming a stopped
  * AVD that `devices` lists used to fail as "No device named" with a hint to run `devices` again.
  * On that miss, look the name up once more with stopped AVDs included. A stopped match fails with
- * `DEVICE_NOT_BOOTED_REASON` and the boot command, and it never boots the device itself.
+ * `device_not_booted` and the boot command, and it never boots the device itself.
  */
 async function throwIfNamedDeviceIsStopped(
   error: unknown,
@@ -209,7 +212,7 @@ async function throwIfNamedDeviceIsStopped(
     'DEVICE_NOT_FOUND',
     `Device ${JSON.stringify(stopped.name)} is shut down. This command needs a booted device.`,
     {
-      reason: DEVICE_NOT_BOOTED_REASON,
+      reason: DEVICE_NOT_BOOTED_REASONS.deviceNotBooted.reason,
       device: stopped.name,
       platform: 'android',
       hint: `Run \`${bootCommand}\`, then retry.`,

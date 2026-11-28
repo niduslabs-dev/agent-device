@@ -1,7 +1,7 @@
 import type { CoordinateTapTextInputEvidence } from '@agent-device/contracts/interactor-types';
 import { commandDeveloperDir, runCmd, runCmdBackground } from '@agent-device/host-kit/command';
 import { emitDiagnostic } from '@agent-device/host-kit/diagnostics';
-import { AppError } from '@agent-device/kernel/errors';
+import { AppError, type ReasonTable } from '@agent-device/kernel/errors';
 import type { DeviceInfo } from '@agent-device/kernel/device';
 import { runnerSynthesizesTap } from '@agent-device/kernel/device';
 import { ensureSimulatorHidHelperBinary } from './helper-cache.ts';
@@ -56,6 +56,12 @@ export function admitsSimulatorHidTap(
   );
 }
 
+/** Why a digitizer tap failed after the touch may have reached the guest. */
+const SIMULATOR_HID_REASONS = {
+  // The guest took the touch but did not confirm it, so it may have landed.
+  outcomeUnknown: { reason: 'simulator-hid-outcome-unknown' },
+} as const satisfies ReasonTable<'ios simulator input'>;
+
 /**
  * Taps `target.point` through the Simulator's digitizer. Resolves `true` once the guest's HID
  * daemon has taken the touch, `false` when the direct route is unavailable and nothing was sent,
@@ -86,7 +92,7 @@ export async function tapThroughSimulatorHid(
   emitDiagnostic({ level: 'debug', phase: HID_PHASE, data: { event: 'tap-refused', ...reply } });
   if (reply.dispatched === true) {
     throw new AppError('COMMAND_FAILED', 'The simulator touch was sent but not confirmed.', {
-      reason: 'simulator-hid-outcome-unknown',
+      reason: SIMULATOR_HID_REASONS.outcomeUnknown.reason,
       hint: 'Take a snapshot before you press again: the tap may have landed.',
     });
   }
