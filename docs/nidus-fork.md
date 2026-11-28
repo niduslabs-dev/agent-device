@@ -149,3 +149,12 @@ rm -rf ~/.local/share/agent-device-fork   # optional
 
 After a version change, a daemon of the old version may still run. The next command replaces it:
 the native client sees the other version and hands that run to the Node CLI.
+
+Going back to an older release on an emulator a newer one has used breaks every fill
+(`Android fill verification failed`): the older CLI treats the newer helpers as current and never
+downgrades them. Uninstall both helpers first, and the older release installs its own:
+
+```bash
+adb uninstall com.callstack.agentdevice.snapshothelper
+adb uninstall com.callstack.agentdevice.imehelper
+```
