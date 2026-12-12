@@ -28,7 +28,7 @@ concurrency:
 jobs:
   regenerate-verify:
     name: Regenerate & Verify Fixtures
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: blacksmith-4vcpu-bmi-agent-device
     timeout-minutes: 20
     steps:
       - name: Checkout

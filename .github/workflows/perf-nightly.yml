@@ -172,7 +172,7 @@ jobs:
   perf-android:
     name: Android Command Perf
     if: ${{ github.event_name == 'schedule' || github.event.inputs.android == 'true' }}
-    runs-on: blacksmith-4vcpu-ubuntu-2404${{ github.event_name == 'schedule' && ';scheduling=flex' || '' }}
+    runs-on: blacksmith-4vcpu-bmi-agent-device${{ github.event_name == 'schedule' && ';scheduling=flex' || '' }}
     timeout-minutes: 100
     steps:
       - name: Checkout
