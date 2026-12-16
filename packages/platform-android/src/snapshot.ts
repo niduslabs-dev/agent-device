@@ -91,7 +91,7 @@ import {
 } from './snapshot-presentation.ts';
 import { ANDROID_WINDOW_TYPE_INPUT_METHOD, readAndroidSiblingOrder } from './ui-hierarchy-node.ts';
 import {
-  androidSnapshotViewportFromHelperMetadata,
+  androidSnapshotViewportNotingOrientation,
   createAndroidSnapshotCapture,
   type AndroidSnapshotCapture,
 } from './snapshot-capture.ts';
@@ -159,7 +159,7 @@ export async function snapshotAndroid(
   // through the shared guard, so both the healthy and the presentation-failed capture below publish
   // the same box the tree was measured against, and a display the helper could not address stays
   // absent rather than becoming a zero.
-  const viewport = androidSnapshotViewportFromHelperMetadata(capture.helperMetadata);
+  const viewport = androidSnapshotViewportNotingOrientation(device, capture.helperMetadata);
   const xml = capture.xml;
   const tree = parseUiHierarchyTree(xml);
   const androidSnapshot = withOcclusionScanDisclosure(capture.metadata, tree);

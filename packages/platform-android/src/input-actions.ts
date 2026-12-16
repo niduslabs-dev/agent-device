@@ -14,7 +14,6 @@ import { GESTURE_DURATION_MIN_MS } from '@agent-device/contracts/gesture-plan-ty
 import {
   type ScrollContainerTarget,
   type ScrollReleaseBehavior,
-  DEFAULT_MOBILE_SCROLL_DURATION_MS,
 } from '@agent-device/contracts/scroll-command';
 import {
   type ScrollDirection,
@@ -30,6 +29,7 @@ import { sleep } from '@agent-device/host-kit/retry';
 import { runAndroidShell } from './adb.ts';
 import { androidAdbResultError, discloseAdbInputDispatch } from './adb-failure.ts';
 import { executeAndroidTouchPlan, readAndroidGestureViewportReading } from './touch-executor.ts';
+import { forgetAndroidDisplayOrientation } from './snapshot-capture.ts';
 import type { AndroidHelperSessionOptions } from './snapshot-helper-types.ts';
 
 /**
@@ -47,7 +47,9 @@ export async function pressAndroid(
   options?: AndroidInputDispatchOptions,
 ): Promise<void> {
   const { runAndroidAutomationHelper } = await import('./automation-helper.ts');
+  const { tapAndroidEmulatorOverGrpc } = await import('./emulator-grpc-input.ts');
   try {
+    if ((await tapAndroidEmulatorOverGrpc(device, x, y, options?.signal)) === 'dispatched') return;
     if (
       !options?.signal &&
       options?.channel !== 'adb-shell' &&
@@ -75,6 +77,16 @@ export async function doubleTapAndroid(
   await executeAndroidTouchHelperDoubleTap(device, x, y, signal);
 }
 
+/** The emulator's gRPC key route (ADR 9002); `unavailable` leaves the key to the helper or adb. */
+async function pressAndroidEmulatorKey(
+  device: DeviceInfo,
+  keyCode: number,
+  signal?: AbortSignal,
+): Promise<'dispatched' | 'unavailable'> {
+  const { pressAndroidEmulatorKeyOverGrpc } = await import('./emulator-grpc-input.ts');
+  return await pressAndroidEmulatorKeyOverGrpc(device, keyCode, signal);
+}
+
 export async function pressAndroidTvRemote(
   device: DeviceInfo,
   button: TvRemoteButton,
@@ -89,6 +101,7 @@ export async function backAndroid(
   device: DeviceInfo,
   options?: AndroidInputDispatchOptions,
 ): Promise<void> {
+  if ((await pressAndroidEmulatorKey(device, 4, options?.signal)) === 'dispatched') return;
   const { runAndroidAutomationHelper } = await import('./automation-helper.ts');
   if (
     !options?.signal &&
@@ -106,6 +119,7 @@ export async function backAndroid(
 }
 
 export async function homeAndroid(device: DeviceInfo): Promise<void> {
+  if ((await pressAndroidEmulatorKey(device, 3)) === 'dispatched') return;
   const { runAndroidAutomationHelper } = await import('./automation-helper.ts');
   if (
     await runAndroidAutomationHelper(device, {
@@ -118,6 +132,7 @@ export async function homeAndroid(device: DeviceInfo): Promise<void> {
 }
 
 export async function pressAndroidEnter(device: DeviceInfo): Promise<void> {
+  if ((await pressAndroidEmulatorKey(device, 66)) === 'dispatched') return;
   const { runAndroidAutomationHelper } = await import('./automation-helper.ts');
   if (
     await runAndroidAutomationHelper(device, {
@@ -134,6 +149,7 @@ export async function setAndroidOrientation(
   orientation: DeviceRotation,
 ): Promise<void> {
   const userRotation = resolveAndroidUserRotation(orientation);
+  forgetAndroidDisplayOrientation(device);
   await runAndroidShell(device, ['settings', 'put', 'system', 'accelerometer_rotation', '0']);
   await runAndroidShell(device, ['settings', 'put', 'system', 'user_rotation', userRotation]);
   await settleAndroidOrientation(device, orientation, userRotation);
@@ -141,6 +157,7 @@ export async function setAndroidOrientation(
 
 /** No display settle: the sensor picks the next rotation, so there is no target to wait for. */
 export async function unlockAndroidOrientation(device: DeviceInfo): Promise<void> {
+  forgetAndroidDisplayOrientation(device);
   await runAndroidShell(device, ['settings', 'put', 'system', 'accelerometer_rotation', '1']);
 }
 
@@ -253,6 +270,7 @@ export async function probeAndroidDisplayRotation(
 }
 
 export async function appSwitcherAndroid(device: DeviceInfo): Promise<void> {
+  if ((await pressAndroidEmulatorKey(device, 187)) === 'dispatched') return;
   const { runAndroidAutomationHelper } = await import('./automation-helper.ts');
   if (
     await runAndroidAutomationHelper(device, {
@@ -316,6 +334,14 @@ export async function focusAndroid(
   await pressAndroid(device, x, y, options);
 }
 
+/**
+ * The pan of an Android `scroll` that names no duration (ADR 9002). The controlled release eases
+ * the finger to rest before it lifts, so the content stops without a fling at this length as well
+ * (measured on the emulator over gRPC and through the helper). It travels about 10% less than a
+ * 300 ms pan; a caller that needs that travel passes its own duration.
+ */
+const DEFAULT_ANDROID_SCROLL_DURATION_MS = 120;
+
 export async function scrollAndroid(
   device: DeviceInfo,
   direction: ScrollDirection,
@@ -355,7 +381,7 @@ export async function scrollAndroid(
     y2: swipeSurface.viewport.y + relativePlan.y2,
   };
   const durationMs = Math.max(
-    options?.durationMs ?? DEFAULT_MOBILE_SCROLL_DURATION_MS,
+    options?.durationMs ?? DEFAULT_ANDROID_SCROLL_DURATION_MS,
     GESTURE_DURATION_MIN_MS,
   );
   const backend = await executeAndroidTouchPlan(device, {
