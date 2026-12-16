@@ -1,9 +1,9 @@
 name: Nidus release
 
 # Fork-only release for niduslabs-dev/agent-device. Upstream's release.yml publishes to npm through
-# trusted publishing and stays disabled in this fork. This workflow only builds the same tarball
-# `pnpm pack` produces, with the fork's native client inside it, and attaches it, with its SHA-256,
-# to a GitHub Release for the tag.
+# trusted publishing and stays disabled in this fork. This workflow only builds, checks and packs
+# the root `agent-device` package, with the fork's native client inside it, and attaches the
+# tarball, with its SHA-256, to a GitHub Release for the tag.
 # scripts/nidus/install-latest.sh installs from those releases. See docs/nidus-fork.md.
 #
 # Push a `vX.Y.Z-nidus.N` tag to release. Dispatch with that tag to rebuild a release whose run failed.
@@ -101,7 +101,8 @@ jobs:
       - name: Build the native client
         run: clients/nidus-native/package.sh
 
-      # prepack runs `pnpm release:prepare`: it builds every asset and runs the package checks.
+      # Only the root package ships, so this runs its build and its check and skips `prepack`
+      # (upstream's `release:prepare`: MCP metadata, plugin smoke tests, every workspace tarball).
       - name: Pack
         id: pack
         env:
@@ -110,7 +111,9 @@ jobs:
           set -euo pipefail
           out="$RUNNER_TEMP/nidus-release"
           mkdir -p "$out"
-          pnpm pack --pack-destination "$out"
+          pnpm build:package
+          node --experimental-strip-types scripts/check-package.ts
+          pnpm --config.ignore-scripts=true pack --pack-destination "$out"
           tarball="agent-device-$VERSION.tgz"
           if [ ! -f "$out/$tarball" ]; then
             echo "::error::Expected $out/$tarball after pnpm pack." >&2

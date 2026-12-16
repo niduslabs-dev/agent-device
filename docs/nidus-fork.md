@@ -118,7 +118,10 @@ git push origin v0.22.4-nidus.1
 
 The **Nidus release** workflow builds the package on a GitHub-hosted macOS runner, stamps the
 version from the tag (nothing is committed), builds the native client (`package.sh`: universal,
-ad-hoc signed), runs `pnpm pack`, and creates a GitHub Release with the `.tgz` and its `.sha256`.
+ad-hoc signed), runs `build:package` and `scripts/check-package.ts`, packs the root package without
+its `prepack` hook, and creates a GitHub Release with the `.tgz` and its `.sha256`. Upstream's
+plugin smoke tests, MCP metadata check and workspace package tarballs don't run: the fork ships
+none of them.
 The client ships inside the tarball at `clients/nidus-native/dist/agent-device-native`, so one
 checksum covers both and the client always matches its Node CLI. To rebuild a failed release, run the workflow by hand with the tag.
 Never move a pushed tag; cut the next `-nidus.N` instead.
@@ -131,7 +134,7 @@ workflow, disable it with `gh workflow disable <file>`.
 ## Installing
 
 ```bash
-scripts/nidus/install-latest.sh                        # latest release, or update to it
+scripts/nidus/install-latest.sh                        # latest release, or update to it; no download if current
 scripts/nidus/install-latest.sh --version v0.21.39-nidus.1
 ```
 
