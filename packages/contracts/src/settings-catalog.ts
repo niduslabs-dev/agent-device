@@ -96,6 +96,12 @@ export type SettingDefinition = Readonly<{
   app?: 'input' | 'positional';
   /** A write is refused before dispatch when neither the request nor the session names an app. */
   appRequired?: true;
+  /**
+   * A write redraws the whole UI, so a session waits for it to settle before answering. A family
+   * list limits that to the targets whose running apps redraw at once: an iOS app reads its locale
+   * only at launch, so a settle after an iOS locale write would wait for a redraw that never comes.
+   */
+  redrawsUi?: true | readonly SettingsTargetFamily[];
   /** Applies to every form; a form's own `appScope` overrides it. */
   appScope?: FamilyAppScope;
   help: string;
@@ -142,12 +148,14 @@ export const SETTINGS = {
   },
   appearance: {
     forms: [{ kind: 'choice', states: APPEARANCE_ACTIONS }],
-    help: 'Switches to light or dark mode, or toggles it, on Android, Apple simulators, and the macOS host.',
+    redrawsUi: true,
+    help: 'Switches to light or dark mode, or toggles it, on Android, Apple simulators, and the macOS host. Android and Apple simulators read the value back: the answer is "Appearance is dark" when it landed and "Appearance dark requested" when it could not be read or differs. In a session it answers after the UI settles.',
   },
   'text-size': {
     forms: [{ kind: 'choice', states: TEXT_SIZE_CATEGORIES }],
     readable: true,
-    help: 'Reads the preferred text size without a category and applies one with it, on iPhone and iPad simulators (simctl content size) and Android (system font_scale). Android has no ladder of its own: a read names the nearest rung and reports the multiplier as platformValue. A running app adopts a new size at its next configuration change, so relaunch it.',
+    redrawsUi: true,
+    help: 'Reads the preferred text size without a category and applies one with it, on iPhone and iPad simulators (simctl content size) and Android (system font_scale). Android has no ladder of its own: a read names the nearest rung and reports the multiplier as platformValue. A running app adopts a new size at its next configuration change, so relaunch it. In a session a write answers after the UI settles.',
   },
   timezone: {
     forms: [{ kind: 'value', placeholder: 'iana-zone' }],
@@ -158,8 +166,9 @@ export const SETTINGS = {
   locale: {
     forms: [{ kind: 'value', placeholder: 'locale-id' }],
     app: 'input',
+    redrawsUi: ['mobile'],
     appScope: { apple: 'device-level', mobile: 'device-level' },
-    help: 'Sets the device language and region from one locale id, such as en_IN or fr-CA, on iPhone and iPad simulators (AppleLanguages and AppleLocale) and Android 8.0 or newer (the system locale list). reset removes the simulator override, which leaves English with no region, and applies the system image default on Android. The response reports the locale held before. An iOS app reads the locale at launch, so relaunch it; Android applies it to running apps at once. --app is refused.',
+    help: 'Sets the device language and region from one locale id, such as en_IN or fr-CA, on iPhone and iPad simulators (AppleLanguages and AppleLocale) and Android 8.0 or newer (the system locale list). reset removes the simulator override, which leaves English with no region, and applies the system image default on Android. The response reports the locale held before. An iOS app reads the locale at launch, so relaunch it; Android applies it to running apps at once, so in a session an Android write answers after the UI settles. --app is refused.',
   },
   faceid: {
     forms: [{ kind: 'choice', states: ['match', 'nonmatch', 'enroll', 'unenroll'] }],
@@ -215,6 +224,12 @@ export type ReadableSetting = {
 }[SettingName];
 
 /** The definition of a setting name in any casing or padding, or `undefined` outside the catalog. */
+/** Whether a write of `name` on a `family` target redraws the whole UI (`redrawsUi`). */
+export function settingRedrawsUi(name: string, family: SettingsTargetFamily): boolean {
+  const redrawsUi = settingDefinition(name)?.redrawsUi;
+  return redrawsUi === true || (redrawsUi?.includes(family) ?? false);
+}
+
 export function settingDefinition(name: string | undefined): SettingDefinition | undefined {
   const normalized = name?.trim().toLowerCase();
   return normalized !== undefined && Object.hasOwn(SETTINGS, normalized)
