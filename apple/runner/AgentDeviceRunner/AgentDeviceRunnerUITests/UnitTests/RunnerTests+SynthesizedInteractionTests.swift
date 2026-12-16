@@ -105,8 +105,10 @@ extension RunnerTests {
     return { method_setImplementation(target, original) }
   }
 
+  /// No bounds and no scale: a zero scale alone on the device type's own screen is measured from the
+  /// simulator's device type.
   func simulateUnreadableDisplay() throws -> () -> Void {
-    try overrideSoleScreenValues(["scale": NSNumber(value: 0)])
+    try overrideSoleScreenValues(["scale": NSNumber(value: 0), "bounds": NSValue(cgRect: .zero)])
   }
 
   func overrideSoleScreenValues(
@@ -1144,7 +1146,7 @@ extension RunnerTests {
   @MainActor
   func testSimulatorHIDTapSendsNothingWhenNeitherTheRoutedDisplayNorTheSoleScreenIsMeasurable() throws {
     // The same screen, refusing to measure itself.
-    XCTAssertNil(try tapOnUnreadableSoleScreen(routedScreen: SizedScreenFixture(widthPx: 1320, heightPx: 2868, scale: 0)))
+    XCTAssertNil(try tapOnUnreadableSoleScreen(routedScreen: SizedScreenFixture(widthPx: 1000, heightPx: 2000, scale: 0)))
   }
 
   /// A turned app's tap keeps the old rule: the routed box answers a portrait turn only, because a

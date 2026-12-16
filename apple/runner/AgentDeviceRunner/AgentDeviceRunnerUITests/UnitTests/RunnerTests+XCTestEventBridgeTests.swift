@@ -120,7 +120,7 @@ extension RunnerTests {
     XCTAssertEqual(portrait, CGSize(width: 390, height: 844))
     let turned = RunnerScreenPortraitSize(SizedScreenFixture(widthPx: 2532, heightPx: 1170, scale: 3))
     XCTAssertEqual(turned, CGSize(width: 390, height: 844), "a turned panel reports the portrait box")
-    XCTAssertEqual(RunnerScreenPortraitSize(SizedScreenFixture(widthPx: 1170, heightPx: 2532, scale: 0)), .zero)
+    XCTAssertEqual(RunnerScreenPortraitSize(SizedScreenFixture(widthPx: 1000, heightPx: 2000, scale: 0)), .zero)
     // A finite positive scale can still divide to infinity, which is no box to normalize by.
     XCTAssertEqual(RunnerScreenPortraitSize(SizedScreenFixture(widthPx: 1170, heightPx: 2532, scale: 1e-320)), .zero)
     XCTAssertEqual(RunnerScreenPortraitSize(nil), .zero)

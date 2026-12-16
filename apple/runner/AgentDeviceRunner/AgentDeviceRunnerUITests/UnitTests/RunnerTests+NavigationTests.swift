@@ -38,6 +38,54 @@ extension RunnerTests {
     XCTAssertEqual(status.label, "Back performed")
   }
 
+#if targetEnvironment(simulator)
+  /// With Device Hub quit and the simulator still booted, XCTest reads the screen's scale as 0 while
+  /// its pixel bounds stay right. The swipe takes the scale from the simulator's device type.
+  @MainActor
+  func testInAppBackSwipesWhenXCTestReadsTheScreenScaleAsZero() throws {
+    let status = try launchBackFixture(["--agent-device-back-regression"])
+    defer { endBackFixture() }
+
+    let outcome = try withXCTestScreenReads(scale: 0) { try performInAppBack(app: app) }
+    guard case .performed = outcome else {
+      return XCTFail("a zero XCTest scale on the device type's screen must not refuse the swipe: \(outcome)")
+    }
+    XCTAssertEqual(status.label, "Back performed")
+  }
+
+  /// The device type's scale applies only to the device type's main screen. A zero scale on a screen
+  /// of another pixel size stays unmeasured, so the swipe refuses before any contact.
+  @MainActor
+  func testInAppBackRefusesTheSwipeWhenAZeroScaleScreenIsNotTheDeviceTypesScreen() throws {
+    let status = try launchBackFixture(["--agent-device-back-regression"])
+    defer { endBackFixture() }
+
+    let outcome = try withXCTestScreenReads(scale: 0, bounds: CGRect(x: 0, y: 0, width: 1920, height: 1080)) {
+      try performInAppBack(app: app)
+    }
+    guard case .refused(let payload) = outcome else {
+      return XCTFail("an unmeasured screen must refuse the swipe: \(outcome)")
+    }
+    XCTAssertEqual(payload.code, RunnerWireErrorCode.backSwipeNotDispatched)
+    XCTAssertNotEqual(status.label, "Back performed")
+  }
+
+  /// Answers `scale`, and `bounds` when given, for every `XCUIScreen` read while `body` runs. The
+  /// cached display size is cleared so the read is live.
+  @MainActor
+  private func withXCTestScreenReads<T>(scale: CGFloat, bounds: CGRect? = nil, _ body: () throws -> T) throws -> T {
+    var values: [String: AnyObject] = ["scale": NSNumber(value: Double(scale))]
+    if let bounds { values["bounds"] = NSValue(cgRect: bounds) }
+    mainOwned.soleDisplayPortraitSize = nil
+    let restore = try overrideSoleScreenValues(values)
+    defer {
+      restore()
+      mainOwned.soleDisplayPortraitSize = nil
+    }
+    return try body()
+  }
+#endif
+
   /// A swipe the app ignores leaves the screen unchanged, so back refuses with the typed reason and
   /// a hint to press the visible control instead.
   @MainActor
@@ -941,6 +989,26 @@ extension RunnerTests {
       orientation: RunnerInterfaceOrientation.portrait
     )
     XCTAssertTrue(Self.navigationBarBackState(state, holdsButton: snapshotButton, geometry: fullScreen))
+  }
+
+  /// UIKit can rest a bar a rounding error off a whole point, and the snapshot and the live read
+  /// then differ in the last digits. That is the same button; one that moved by a pixel is not.
+  func testNavigationBarBackStateHoldsALiveButtonARoundingErrorAway() {
+    let snapshotButton = CGRect(x: 16, y: 62.000000000000014, width: 44, height: 44)
+    let state = NavigationBarBackState(barCount: 1, backButtonLabels: ["Settings"], backButtonFrames: [snapshotButton])
+    let fullScreen = SurfaceGeometry(
+      windowOnScreen: SurfaceRect(CGRect(x: 0, y: 0, width: 402, height: 874)),
+      panelNativeSize: nil,
+      orientation: RunnerInterfaceOrientation.portrait
+    )
+
+    let rounded = CGRect(x: 16, y: 62, width: 44, height: 44)
+    XCTAssertNotEqual(rounded, snapshotButton)
+    XCTAssertTrue(Self.navigationBarBackState(state, holdsButton: rounded, geometry: fullScreen))
+    let onePixelLower = rounded.offsetBy(dx: 0, dy: 1.0 / 3.0)
+    XCTAssertFalse(Self.navigationBarBackState(state, holdsButton: onePixelLower, geometry: fullScreen))
+    let onePixelTaller = CGRect(x: 16, y: 62, width: 44, height: 44 + 1.0 / 3.0)
+    XCTAssertFalse(Self.navigationBarBackState(state, holdsButton: onePixelTaller, geometry: fullScreen))
   }
 
   /// After the tap, only a change of the bar count, the back button count, a back button label, or,

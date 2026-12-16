@@ -426,11 +426,31 @@ static Class<AgentDeviceForegroundElement> _Nullable RunnerForegroundElementClas
   return cached;
 }
 
+// The main screen's scale from the simulator's device type, when `pixels` is that screen's pixel
+// size in either orientation; 0 otherwise. CoreSimulator gives every simulator process the
+// `SIMULATOR_MAINSCREEN_*` environment from the device type, and XCTest can read a scale of 0
+// while the bounds stay right: with Device Hub quit and the simulator still booted.
+static CGFloat RunnerDeviceTypeMainScreenScale(CGSize pixels) {
+#if TARGET_OS_SIMULATOR
+  NSDictionary<NSString *, NSString *> *environment = NSProcessInfo.processInfo.environment;
+  double width = environment[@"SIMULATOR_MAINSCREEN_WIDTH"].doubleValue;
+  double height = environment[@"SIMULATOR_MAINSCREEN_HEIGHT"].doubleValue;
+  double scale = environment[@"SIMULATOR_MAINSCREEN_SCALE"].doubleValue;
+  if (!(width > 0 && height > 0 && scale > 0 && isfinite(scale))) return 0;
+  BOOL portrait = fabs(pixels.width - width) < 0.5 && fabs(pixels.height - height) < 0.5;
+  BOOL landscape = fabs(pixels.width - height) < 0.5 && fabs(pixels.height - width) < 0.5;
+  return portrait || landscape ? scale : 0;
+#else
+  return 0;
+#endif
+}
+
 // One screen's pixel bounds divided by its scale, in points, as the caller measured that screen.
 // Neither the runner's compatibility-mode `UIScreen` nor the system application's possibly empty AX
 // frame supplies this measurement. A screen that raises, or answers unusable bounds, a scale that is
 // not a finite positive number, or a division that leaves no measurable box, answers `CGSizeZero`;
-// the caller owns the rule that admitted the screen.
+// the caller owns the rule that admitted the screen. On a simulator, a scale XCTest reads as 0 is
+// taken from the device type when the pixel bounds are the device type's main screen.
 static CGSize RunnerScreenSizeInPoints(id screen, NSString *stage) {
   __block CGRect bounds = CGRectNull;
   __block CGFloat scale = 0;
@@ -440,6 +460,21 @@ static CGSize RunnerScreenSizeInPoints(id screen, NSString *stage) {
     NSNumber *scaleValue = [screen valueForKey:@"scale"];
     if ([scaleValue isKindOfClass:NSNumber.class]) scale = scaleValue.doubleValue;
   }];
+  if (exception == nil && AgentDeviceForegroundFrameIsMeasurable(bounds) && !(isfinite(scale) && scale > 0)) {
+    CGFloat deviceTypeScale = RunnerDeviceTypeMainScreenScale(bounds.size);
+    if (deviceTypeScale > 0) {
+      NSLog(
+        @"AGENT_DEVICE_RUNNER_APP_SCREEN_SCALE_FROM_DEVICE_TYPE bounds=(%g,%g %gx%g) xctestScale=%g scale=%g",
+        bounds.origin.x,
+        bounds.origin.y,
+        bounds.size.width,
+        bounds.size.height,
+        scale,
+        deviceTypeScale
+      );
+      scale = deviceTypeScale;
+    }
+  }
   const CGSize points = CGSizeMake(bounds.size.width / scale, bounds.size.height / scale);
   if (exception != nil || !AgentDeviceForegroundFrameIsMeasurable(bounds) || !isfinite(scale) || scale <= 0 ||
       !isfinite(points.width) || !isfinite(points.height)) {
