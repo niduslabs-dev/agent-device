@@ -79,25 +79,29 @@ test('readInteractionTargetFromPositionals still resolves @refs and valid select
 
 test('tap targets turn one bare argument into a literal text selector', () => {
   assert.deepEqual(readInteractionTargetFromPositionals(['Products'], { allowBareText: true }), {
-    selector: 'text="Products"',
+    selector: 'text="Products" hittable=true || text="Products"',
   });
   const value = String.raw`Pick "A" \ folder`;
   const target = readInteractionTargetFromPositionals([value], { allowBareText: true });
   assert.ok('selector' in target);
   const parsed = parseSelectorChain(target.selector);
-  assert.equal(parsed.selectors.length, 1);
-  assert.deepEqual(parsed.selectors[0]?.terms, [{ key: 'text', value }]);
+  assert.equal(parsed.selectors.length, 2);
+  assert.deepEqual(parsed.selectors[0]?.terms, [
+    { key: 'text', value },
+    { key: 'hittable', value: true },
+  ]);
+  assert.deepEqual(parsed.selectors[1]?.terms, [{ key: 'text', value }]);
 });
 
 test('tap targets trim surrounding whitespace from bare text', () => {
   assert.deepEqual(readInteractionTargetFromPositionals([' Sign in '], { allowBareText: true }), {
-    selector: 'text="Sign in"',
+    selector: 'text="Sign in" hittable=true || text="Sign in"',
   });
 });
 
 test('tap targets use a bare key as text when the key requires a value', () => {
   assert.deepEqual(readInteractionTargetFromPositionals(['text'], { allowBareText: true }), {
-    selector: 'text="text"',
+    selector: 'text="text" hittable=true || text="text"',
   });
   assert.deepEqual(readInteractionTargetFromPositionals(['Hidden'], { allowBareText: true }), {
     selector: 'Hidden',
@@ -260,4 +264,33 @@ test('readFillTargetFromPositionals quotes no positional in any refusal', () => 
       JSON.stringify(positionals),
     );
   }
+});
+
+test('fill reads a bare name as a text match that prefers the editable element', () => {
+  const bare = { allowBareText: true };
+  assert.deepEqual(readFillTargetFromPositionals(['Search', 'wallpaper', 'art'], bare), {
+    kind: 'selector',
+    target: { selector: 'text="Search" editable=true || text="Search"' },
+    text: 'wallpaper art',
+  });
+  assert.equal(readFillTargetFromPositionals(['Search', ''], bare).text, '');
+});
+
+test('fill keeps its refusals for everything that is not a bare name, and without the opt-in', () => {
+  const bare = { allowBareText: true };
+  for (const positionals of [
+    ['Search'],
+    ['', 'pw-secret'],
+    ['e5', 'pw-secret'],
+    ['10', 'not-y', 'pw-secret'],
+    ['button=Email', 'pw-secret'],
+  ]) {
+    assert.throws(() => readFillTargetFromPositionals(positionals, bare), AppError);
+  }
+  assert.throws(() => readFillTargetFromPositionals(['Search', 'wallpaper']), AppError);
+  assert.deepEqual(readFillTargetFromPositionals(['10', '20', 'text'], bare), {
+    kind: 'point',
+    target: { x: 10, y: 20 },
+    text: 'text',
+  });
 });

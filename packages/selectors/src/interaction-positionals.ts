@@ -56,9 +56,15 @@ export function readInteractionTargetFromPositionals(
   }
   const value = positionals[0]?.trim();
   if (allowBareText && positionals.length === 1 && value && isBareTextTarget(value)) {
-    return { selector: `text=${quoteSelectorValue(value)}` };
+    return { selector: bareTextSelector(value, 'hittable=true') };
   }
   return readPointTarget(positionals);
+}
+
+/** The text match a bare name stands for. A match that also has `preference` is tried first. */
+function bareTextSelector(value: string, preference: 'hittable=true' | 'editable=true'): string {
+  const text = `text=${quoteSelectorValue(value)}`;
+  return `${text} ${preference} || ${text}`;
 }
 
 function isBareTextTarget(value: string): boolean {
@@ -71,6 +77,11 @@ function isBareTextTarget(value: string): boolean {
   return parts.length !== 2 || !parts.every((part) => Number.isFinite(Number(part)));
 }
 
+function isBareFillTarget(value: string): boolean {
+  // A lone number is the first half of an `x y` point.
+  return isBareTextTarget(value) && !Number.isFinite(Number(value));
+}
+
 function isRefShapedMember(member: string): boolean {
   const trimmed = member.trim();
   return trimmed.startsWith('@') || isRefToken(trimmed);
@@ -79,8 +90,14 @@ function isRefShapedMember(member: string): boolean {
 /**
  * Decodes `fill` positionals. Any positional may be sensitive text (for example `--record-as` or
  * `--text-stdin` when a ref variable expands to nothing), so no refusal quotes a positional.
+ *
+ * `allowBareText` reads a first positional followed by text as a text match. Leave it off when
+ * the text is a secret (`--text-stdin`, `--record-as`): a stray positional would become a selector.
  */
-export function readFillTargetFromPositionals(positionals: string[]): DecodedFillTarget {
+export function readFillTargetFromPositionals(
+  positionals: string[],
+  { allowBareText = false }: { allowBareText?: boolean } = {},
+): DecodedFillTarget {
   const firstPositional = positionals[0];
   if (firstPositional?.startsWith('@')) {
     const textPositionals = positionals.slice(1);
@@ -106,6 +123,14 @@ export function readFillTargetFromPositionals(positionals: string[]): DecodedFil
     throw new AppError('INVALID_ARGS', formatFillMissingTargetFailure(positionals), {
       reason: FILL_TARGET_REFUSAL_REASONS.targetMissing.reason,
     });
+  }
+  const name = firstPositional?.trim();
+  if (allowBareText && name && isBareFillTarget(name)) {
+    return {
+      kind: 'selector',
+      target: { selector: bareTextSelector(name, 'editable=true') },
+      text: positionals.slice(1).join(' '),
+    };
   }
   const pointText = positionals.slice(2);
   return {

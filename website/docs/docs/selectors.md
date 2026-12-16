@@ -81,6 +81,12 @@ contains `=` or `||`, looks like a `@ref`, or is two numbers such as `10 20` (re
 If more than one actionable element matches, the command refuses before dispatch. Use a current
 `@ref` or a more specific selector to choose the target.
 
+A bare target tries a `hittable=true` match first: `press "Sign in"` is
+`text="Sign in" hittable=true || text="Sign in"`. `fill` takes a bare target too and tries an
+`editable=true` match first, so `fill Search "wallpaper"` picks the field over a row with the same
+text. `fill --text-stdin` and `fill --record-as` take no bare target, because a stray argument there
+may be the secret.
+
 A selector expression is one or more terms separated by spaces, and an element must match every
 term. A term is `key=value`, or a boolean key alone, which means `key=true`: `role=switch checked`
 is `role=switch checked=true`. `agent-device help selectors` prints this syntax.

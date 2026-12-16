@@ -88,7 +88,9 @@ export const interactionCliReaders = {
   fill: (positionals, flags) => {
     const decoded = flags.textStdin
       ? readStdinFillTarget(positionals)
-      : readFillTargetFromPositionals(positionals);
+      : readFillTargetFromPositionals(positionals, {
+          allowBareText: flags.recordAs === undefined,
+        });
     return {
       ...commonInputFromFlags(flags),
       ...selectorSnapshotInputFromFlags(flags),
