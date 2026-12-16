@@ -100,6 +100,24 @@ release_fields="$(node -e '
 
 [[ "$tgz_name" =~ ^agent-device-[0-9A-Za-z.-]+\.tgz$ ]] || die "unexpected asset name '$tgz_name'"
 
+readonly PACKAGE="$PREFIX/node_modules/agent-device"
+readonly NODE_CLI="$PACKAGE/bin/agent-device.mjs"
+readonly NATIVE_CLIENT="$PACKAGE/clients/nidus-native/dist/agent-device-native"
+
+# True when both links point into this install and report the release's version.
+up_to_date() {
+  local client
+  client="$(readlink "$BIN_DIR/agent-device" || true)"
+  [ "$client" = "$NATIVE_CLIENT" ] || { [ "$client" = "$NODE_CLI" ] && [ ! -f "$NATIVE_CLIENT" ]; } || return 1
+  [ "$(readlink "$BIN_DIR/agent-device-node" || true)" = "$NODE_CLI" ] || return 1
+  [ "$("$BIN_DIR/agent-device-node" --version 2>/dev/null)" = "${release_tag#v}" ] || return 1
+  [ "$("$BIN_DIR/agent-device" --version 2>/dev/null)" = "${release_tag#v}" ]
+}
+if up_to_date; then
+  echo "agent-device ${release_tag#v} is already up to date"
+  exit 0
+fi
+
 echo "Downloading $tgz_name from $REPO $release_tag"
 curl -fsSL -o "$work/$tgz_name" "$tgz_url" || die "download failed: $tgz_url"
 curl -fsSL -o "$work/$tgz_name.sha256" "$sum_url" || die "download failed: $sum_url"
@@ -112,10 +130,6 @@ echo "SHA-256 verified: $actual"
 
 mkdir -p "$PREFIX" "$BIN_DIR"
 npm install --prefix "$PREFIX" --no-audit --no-fund --omit=dev "$work/$tgz_name"
-
-readonly PACKAGE="$PREFIX/node_modules/agent-device"
-readonly NODE_CLI="$PACKAGE/bin/agent-device.mjs"
-readonly NATIVE_CLIENT="$PACKAGE/clients/nidus-native/dist/agent-device-native"
 
 [ -x "$NODE_CLI" ] || die "installed package has no executable at $NODE_CLI"
 installed_version="$("$NODE_CLI" --version)" || die "the installed Node CLI does not run"
