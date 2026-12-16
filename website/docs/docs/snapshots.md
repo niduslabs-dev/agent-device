@@ -107,6 +107,8 @@ and disclosure behavior ([#2682](https://github.com/callstack/agent-device/issue
 - In a regular (non-`--raw`) snapshot, a listed element whose frame has no area is marked `[unmeasured]`: nothing confirms it is on screen. On iOS, a Flutter scroll view keeps its scrolled-out content this way. If the element is inside scrollable content, run `scroll <direction> --until <selector>` before acting on it.
 - On an iOS device that serves `keyboard enter`, such as a local simulator, a regular text `snapshot` replaces the software keyboard's keys, QuickType bar, and dock buttons with one notice. When the capture measured the keyboard frame, the notice names the area the keyboard covers. To send Return, run `keyboard enter`. On other devices, such as cloud WebDriver iOS sessions, every key stays listed so you can press Return by its ref. `diff snapshot` output lists every key, and `--json` and `--raw` keep every keyboard node.
 - On an Android device that serves `keyboard enter` and `keyboard dismiss`, such as a device connected over adb, a regular text `snapshot` replaces the software keyboard with one notice the same way. The notice covers every node of the input method's own window, including the back and switch-keyboard buttons it draws. Status bar, navigation bar, and app nodes stay listed. To send Return, run `keyboard enter`. To hide the keyboard, run `keyboard dismiss`. On an emulator, agent-device uses a headless test keyboard that draws nothing, so the notice appears only when you pass `open --no-test-ime`.
+- Each line of the regular text output ends with the element's frame as `(x,y,w,h)`, rounded to one decimal. The `Snapshot:` header names the unit once: `points` on iOS, tvOS and macOS, `px` on Android, HarmonyOS, Linux and web. An element whose frame has no area prints no frame. `--json` reports the capture channel as `backend` (`xctest` and `macos-helper` rects are in points; every other backend's are in px).
+- An unlabeled button or cell shows its first child text as `[text:"..."]`, such as `@e15 [button] [text:"Wallpapers"]`. The element itself has no label, so `label=` does not match that text.
 - Add `-s "<label>"` (or `-s @ref`) to limit output to one part of the screen. See [Scope a snapshot](#scope-a-snapshot).
 - Add `-d <depth>` when you only need the upper layers of the hierarchy.
 - If `snapshot -i -d <n>` reports no interactive elements at that depth, retry once without `-d` instead of taking more shallow snapshots.
@@ -123,16 +125,16 @@ and disclosure behavior ([#2682](https://github.com/callstack/agent-device/issue
 ```bash
 agent-device snapshot -i
 # Output:
-# Snapshot: 9 visible nodes (14 total)
-# @e1 [application] "Contacts"
-#   @e2 [window]
-#     @e3 [other]
-#   @e4 [other] "Lists"
-#     @e5 [navigation-bar] "Lists"
-#       @e6 [button] "Lists"
-#       @e7 [text] "Contacts"
-#     @e8 [other] "John Doe"
-#       @e9 [other] "John Doe"
+# Snapshot: 9 visible nodes (14 total); frames (x,y,w,h) in points
+# @e1 [application] "Contacts" (0,0,402,874)
+#   @e2 [window] (0,0,402,874)
+#     @e3 [other] (0,0,402,874)
+#   @e4 [other] "Lists" (0,62,402,812)
+#     @e5 [navigation-bar] "Lists" (0,62,402,54)
+#       @e6 [button] "Lists" (16,68,62,44)
+#       @e7 [text] "Contacts" (160,74,82,22)
+#     @e8 [other] "John Doe" (0,180,402,44)
+#       @e9 [other] "John Doe" (16,180,370,44)
 # [off-screen below] 2 interactive items: "All Contacts", "New List"
 ```
 
