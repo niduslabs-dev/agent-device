@@ -22,6 +22,9 @@ const mcpRegistryWorkflow = fs.readFileSync(
   'utf8',
 );
 
+const ciOnly =
+  '[ -n "$CI" ] || { echo "check:package runs only in CI (it needs ~26 GB of RAM). To release, push a vX.Y.Z-nidus.N tag. See docs/nidus-fork.md." >&2; exit 1; }';
+
 function script(name: string): string {
   const value = packageJson.scripts[name];
   assert.ok(value, `package.json must define "${name}"`);
@@ -55,7 +58,7 @@ test('the npm package build covers every package-owned output before verificatio
     'pnpm prepare:publish-assets',
   ]);
   assert.equal(script('prepare:publish-assets'), 'node scripts/prepare-publish-assets.mjs');
-  assert.equal(script('package:npm'), 'pnpm build:package && pnpm check:package');
+  assert.equal(script('package:npm'), `${ciOnly} && pnpm build:package && pnpm check:package`);
 
   assert.deepEqual(script('build:android').split(' && '), [
     'pnpm package:android-snapshot-helper:npm',
@@ -97,6 +100,7 @@ test('publishing cannot skip the package gate', () => {
   // The minimum-Node job runs the script directly — the repo's pinned pnpm needs a newer Node than
   // the floor that job covers — so it must still name the same entry point the script does.
   assert.deepEqual(script('check:package').split(' && '), [
+    ciOnly,
     'node --experimental-strip-types scripts/node-test-tmpdir.ts --experimental-strip-types --test packages/maestro/test/package-artifact.test.mjs packages/maestro/test/package-smoke.mjs packages/replay/test/package-smoke.mjs packages/platform-web/test/package-smoke.mjs packages/platform-vega/test/package-smoke.mjs packages/platform-harmonyos/test/package-smoke.mjs packages/platform-linux/test/package-smoke.mjs packages/platform-macos/test/package-smoke.mjs scripts/__tests__/limrun-package.test.ts',
     'node --experimental-strip-types scripts/check-package.ts',
   ]);

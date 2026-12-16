@@ -122,6 +122,7 @@ ad-hoc signed), runs `pnpm pack`, and creates a GitHub Release with the `.tgz` a
 The client ships inside the tarball at `clients/nidus-native/dist/agent-device-native`, so one
 checksum covers both and the client always matches its Node CLI. To rebuild a failed release, run the workflow by hand with the tag.
 Never move a pushed tag; cut the next `-nidus.N` instead.
+`check:package`, `release:prepare`, `package:npm` and `pnpm pack` refuse to run unless `CI` is set: they need about 26 GB of RAM.
 
 GitHub Actions is enabled for the fork, but every upstream workflow is disabled
 (`gh workflow list --all`). Only **Nidus release** runs. After a rebase brings in a new upstream
