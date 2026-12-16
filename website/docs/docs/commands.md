@@ -113,6 +113,8 @@ Select a device:
 
 - `--platform apple` covers iOS, tvOS, and macOS. Add `--target mobile|tv|desktop` to choose phone or tablet, TV, or desktop targets.
 - With no `--device`, `--udid`, or `--serial`, a command that needs one device prefers virtual over physical and booted over offline devices. If several still tie, such as two booted emulators, it fails with `AMBIGUOUS_MATCH` and lists the candidates. Commands inside a session use the session's device.
+- `--device` matches a name without case and treats `_` and spaces alike, so `dev_android36` and `dev android36` select the same AVD. Android emulators show their AVD name as written.
+- `boot`, `open`, `install`, `reinstall`, `shutdown`, `apps`, and `capabilities` accept a stopped AVD. Another command naming a stopped AVD fails with `DEVICE_NOT_FOUND`, `error.details.reason` `device_not_booted`, and a hint with the exact `agent-device boot --device "<name>" --platform android` command. It never boots the AVD itself.
 - Commands without `--session` use an implicit session for your worktree and platform. For named sessions and `--session-lock`, see [Sessions](/docs/sessions).
 
 Device claims and the daemon:
@@ -1141,7 +1143,7 @@ If rotation stops repeated iOS presses, inspect the screen before you continue w
 Replace text in a UI input.
 
 ```bash
-agent-device fill <x> <y> <text> | fill <@ref|selector> <text> | fill <x y|@ref|selector> --text-stdin
+agent-device fill <x> <y> <text> | fill <@ref|selector|name> <text> | fill <x y|@ref|selector> --text-stdin
 ```
 
 | Option | What it does |
@@ -1843,6 +1845,8 @@ Platform support:
 
 - iOS `settings` works on simulators and, on a USB-connected CoreDevice iPhone with Developer Mode enabled, on its Wi-Fi and Airplane Mode switches.
 - macOS supports only `settings appearance` and `settings permission <grant|reset> <accessibility|screen-recording|input-monitoring>`.
+- `settings appearance` sets macOS appearance, iOS simulator appearance, or Android night mode. On Android and iOS simulators it reads the value back. It answers `Appearance is dark` when the device reports the new value, and `Appearance dark requested` when the read fails or differs. JSON output has `appearance`, `verified`, and `observed` when the device reports another value.
+- In a session, `settings appearance`, `settings text-size <category>`, and an Android `settings locale` wait for the UI to settle before they answer, with the same loop and budget as `--settle`. JSON output then has `settle` (`settled`, `waitedMs`, and the diff when the screen settled). A quiet screen with fewer than half the labeled elements it had before the change does not count as settled, because the app is still redrawing. If it stays that sparse for the whole budget, `settle` has `settled: false` and `reason: tree-sparser-than-baseline`. The wait never fails the change. Without a session they answer right after the change.
 - `settings location set <lat> <lon>` works on iOS simulators and Android emulators.
 - A target that does not serve a setting refuses it with `UNSUPPORTED_OPERATION` before anything changes.
 

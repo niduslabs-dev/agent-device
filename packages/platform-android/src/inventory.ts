@@ -176,6 +176,10 @@ function readDeviceProps(
   return probe.value.exitCode === 0 ? parseAndroidDeviceProps(probe.value.stdout) : {};
 }
 
+/**
+ * A running emulator keeps its AVD name verbatim, the same name `listStoppedAvds` reports and
+ * `emulator -avd` takes, so `devices`, session output and `--device` agree across a boot.
+ */
 async function resolveDeviceName(
   context: AndroidInventoryContext,
   entry: AndroidDeviceEntry,
@@ -187,7 +191,7 @@ async function resolveDeviceName(
     props?.['ro.boot.qemu.avd_name'] ||
     props?.['persist.sys.avd_name'] ||
     (await readEmulatorConsoleAvdName(context, entry.serial));
-  return avdName?.replaceAll('_', ' ') || model || entry.serial;
+  return avdName || model || entry.serial;
 }
 
 /** Asks the emulator console, for an emulator whose properties name no AVD. */

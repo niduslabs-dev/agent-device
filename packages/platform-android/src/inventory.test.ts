@@ -65,7 +65,7 @@ test.each([
         candidate.osVersion,
       ]),
       [
-        ['emulator-5554', 'Pixel 9 Pro XL', true, 'sdk_gphone16k_arm64', '17'],
+        ['emulator-5554', 'Pixel_9_Pro_XL', true, 'sdk_gphone16k_arm64', '17'],
         ...(includesStoppedAvd
           ? [['Living_Room_TV', 'Living_Room_TV', false, undefined, undefined] as const]
           : []),
@@ -193,7 +193,7 @@ test.each([
     [['-s', 'emulator-5560', 'emu', 'avd', 'name']],
   ],
 ] as const)(
-  'Android inventory names an emulator from its AVD when %s',
+  'Android inventory names an emulator by its verbatim AVD name when %s',
   async (_case, propsOutput, consoleCalls) => {
     const calls: string[][] = [];
     const host = createHost(async (request) => {
@@ -214,7 +214,7 @@ test.each([
       scope,
     );
 
-    assert.equal(device?.name, 'Pixel 9');
+    assert.equal(device?.name, 'Pixel_9');
     assert.deepEqual(calls, consoleCalls);
   },
 );
