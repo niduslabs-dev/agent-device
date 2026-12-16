@@ -5,6 +5,7 @@ import {
   openDaemonStartupProgress,
   ownDaemonStopSignals,
 } from '@agent-device/daemon-contracts/daemon-startup-phases';
+import type { NidusCliWorkerHost } from './nidus-cli-worker-host.ts';
 
 // The executable owns the process: signals, fatal-error handlers and the exit code. The runtime
 // only reports when it has closed, whoever closed it.
@@ -18,6 +19,7 @@ async function runDaemon(): Promise<void> {
   const host = captureHostEnvironment(process);
   const startupProgress = openDaemonStartupProgress(host.env, process);
   startupProgress.report('modules-loaded');
+  let nidusCliWorker: NidusCliWorkerHost | undefined;
   const start = () =>
     startDaemonRuntime({
       host,
@@ -33,7 +35,17 @@ async function runDaemon(): Promise<void> {
       composeDeps: async (input) => {
         const deps = await (await import('./daemon-composition.ts')).createDaemonRuntimeDeps(input);
         startupProgress.report('composition-loaded');
-        return deps;
+        // Fork-only (Nidus Labs): the native thin client's raw-argv route. Its CLI worker process
+        // starts on the first such request.
+        return {
+          ...deps,
+          nidusCliArgv: async (context) => {
+            nidusCliWorker ??= (
+              await import('./nidus-cli-worker-host.ts')
+            ).createNidusCliWorkerHost(host);
+            return await nidusCliWorker.run(context);
+          },
+        };
       },
     });
   // A standalone daemon prepares its own host's plugins before its composition reads the store. A
@@ -65,6 +77,7 @@ async function runDaemon(): Promise<void> {
   if ((await reportDaemonClose({ closed: runtime.closed, stderr: process.stderr })).failed) {
     exitCode = 1;
   }
+  nidusCliWorker?.stop();
   process.exit(exitCode);
 }
 

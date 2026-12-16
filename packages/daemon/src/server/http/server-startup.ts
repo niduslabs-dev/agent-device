@@ -1,3 +1,4 @@
+import type { DaemonInvokeFn } from '../../core/daemon-request.ts';
 import { withDaemonDiagnosticsScope } from '@agent-device/daemon-contracts/daemon-diagnostics-scope';
 import {
   reconcileOrphanedDeviceClaims,
@@ -20,13 +21,14 @@ export async function openDaemonServers(
   mode: DaemonServerMode,
   httpOptions: Parameters<typeof createDaemonHttpServer>[0],
   rollback: StartupRollback,
+  handleSocketRequest: typeof httpOptions.handleRequest = httpOptions.handleRequest,
 ): Promise<{ servers: DaemonServer[]; socketPort?: number; httpPort?: number }> {
   const servers: DaemonServer[] = [];
   rollback.onRollback(() => closeDaemonServers(servers));
   let socketPort: number | undefined;
   let httpPort: number | undefined;
   if (mode !== 'http') {
-    const server = createSocketServer(httpOptions.handleRequest);
+    const server = createSocketServer(handleSocketRequest);
     servers.push(server);
     socketPort = await listenNetServer(server);
   }
@@ -58,4 +60,20 @@ export async function reconcileDeviceClaimsForDaemonStartup(
       });
     }
   });
+}
+
+/**
+ * Fork-only (Nidus Labs): the raw-argv route when the root composed a runner for it, loaded only
+ * then; otherwise the dispatch as it is.
+ */
+export async function mountNidusRoute(
+  dispatch: DaemonInvokeFn,
+  deps: Pick<import('./daemon-runtime-deps.ts').DaemonRuntimeDeps, 'nidusCliArgv'>,
+  token: string,
+  baseDir: string,
+): Promise<{ route: DaemonInvokeFn; fromSocket: (handle: DaemonInvokeFn) => DaemonInvokeFn }> {
+  const runner = deps.nidusCliArgv;
+  if (!runner) return { route: dispatch, fromSocket: (handle) => handle };
+  const { mountNidusCliArgv } = await import('../nidus-cli-argv-route.ts');
+  return mountNidusCliArgv(dispatch, { token, baseDir, runner });
 }

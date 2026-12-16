@@ -597,9 +597,11 @@ async function startDaemonRuntimeOnHost(
     ownership: () => ownership,
   });
 
+  const startupModule = await import('./server-startup.ts');
+  const nidus = await startupModule.mountNidusRoute(dispatchRequest, deps, token, baseDir);
   const handleRequest: DaemonInvokeFn = lifecycleAdmission.admit(async (req) => {
     idleReap.cancel();
-    const dispatch = runtimeState.run(() => dispatchRequest(req));
+    const dispatch = runtimeState.run(() => nidus.route(req));
     inFlightRequests.add(dispatch);
     try {
       return await dispatch;
@@ -704,8 +706,7 @@ async function startDaemonRuntimeOnHost(
       error: error instanceof Error ? error.message : String(error),
     }).catch(() => undefined);
   });
-  const { openDaemonServers, reconcileDeviceClaimsForDaemonStartup } =
-    await import('./server-startup.ts');
+  const { openDaemonServers, reconcileDeviceClaimsForDaemonStartup } = startupModule;
   options.startupProgress?.report('recovery-finished');
   const { servers, socketPort, httpPort } = await openDaemonServers(
     daemonServerMode,
@@ -741,6 +742,7 @@ async function startDaemonRuntimeOnHost(
             ),
     },
     rollback,
+    nidus.fromSocket(handleRequest),
   );
   options.startupProgress?.report('listening');
   publishDaemonInfo(socketPort, httpPort);

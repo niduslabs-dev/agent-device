@@ -11,3 +11,5 @@ export type { DaemonInvokeFn, DaemonRequest } from './core/daemon-request.ts';
 export type { DaemonPlatformServices } from './core/platform-services.ts';
 export type { PlatformOwnerLifecycle } from './core/platform-owner-lifecycle.ts';
 export type { PlatformResourceCleanup } from './core/platform-resource-cleanup.ts';
+// Fork-only (Nidus Labs): the native thin client's raw-argv route.
+export type { NidusCliArgvContext } from './server/nidus-cli-argv-route.ts';

@@ -43,6 +43,7 @@ import type {
   DaemonTransport,
 } from './daemon-client-request.ts';
 import { isProxyLeaseScope, leaseScopeFromRequest } from '@agent-device/contracts/lease-scope';
+import type { NidusAttachedTransportOptions } from './nidus-attached-transport.ts';
 
 // Simlock can spend 390s assigning a device. Leave time for its reply within T3's 420s open budget.
 const REMOTE_PROXY_LEASE_ALLOCATE_TIMEOUT_MS = 405_000;
@@ -50,6 +51,26 @@ const REMOTE_PROXY_LEASE_ALLOCATE_TIMEOUT_MS = 405_000;
 export type { DaemonRequest, DaemonResponse, DaemonTransport };
 export { readRegisteredDaemon };
 export { formatDaemonTakeoverNotice } from './daemon-client-metadata.ts';
+export type { DaemonInfo };
+
+/**
+ * Fork-only (Nidus Labs): the attach-only transport of `nidus-attached-transport.ts`, loaded on its
+ * first request so no client pays for it at startup.
+ */
+export function createNidusAttachedTransport(
+  send: DaemonTransport,
+  options: NidusAttachedTransportOptions,
+): DaemonTransport {
+  let attached: Promise<DaemonTransport> | undefined;
+  return async (req, context) => {
+    attached ??= import('./nidus-attached-transport.ts').then((module) =>
+      module.createNidusAttachedTransport(send, options),
+    );
+    return await (
+      await attached
+    )(req, context);
+  };
+}
 
 /** The released default: a process-level client, which reads the process's own host. */
 export async function sendToDaemon(

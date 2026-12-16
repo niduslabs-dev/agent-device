@@ -8,6 +8,8 @@ export const buildEntries = {
   'internal/daemon': 'src/daemon.ts',
   'internal/png-worker': 'packages/capture-kit/src/png-worker.ts',
   'internal/update-check-entry': 'src/cli/update-check-entry.ts',
+  // Fork-only (Nidus Labs): the daemon's CLI worker process for the native thin client.
+  'internal/nidus-cli-worker': 'src/nidus-cli-worker.ts',
 } as const;
 
 /**
