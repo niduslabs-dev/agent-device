@@ -223,11 +223,22 @@ extension RunnerTests {
     }
     guard navigationBarBackButtonIsReadable(context: context) else { return nil }
     let started = currentUptimeMs()
-    let lookup = stillNavigationBarBackButton(
+    var lookup = stillNavigationBarBackButton(
       app: app,
       geometry: context.geometry,
       deadlineMs: started + Self.navigationBarBackReadBudgetMs
     )
+    // A push that a tap just started shows its back button in the tree only once the transition
+    // ends, so a bar with no back button may be one that is still arriving. Wait out the app's
+    // animations once, bounded, and look again before the swipe fallback.
+    if case .notFound("no") = lookup, waitForAppQuiescenceIfSupported(app) {
+      trace.quiescenceRetried = true
+      lookup = stillNavigationBarBackButton(
+        app: app,
+        geometry: context.geometry,
+        deadlineMs: currentUptimeMs() + Self.navigationBarBackReadBudgetMs
+      )
+    }
     trace.lookupMs = currentUptimeMs() - started
     let before: NavigationBarBackState
     let frame: CGRect
@@ -261,6 +272,8 @@ extension RunnerTests {
     switch confirmation {
     case .changed(let evidence):
       trace.poppedBy = evidence
+      // UIKit drops a touch that lands in the pop animation, and a simulator tap comes right after.
+      _ = waitForAppQuiescenceIfSupported(app)
       return .performed
     case .unchanged: return .unconfirmed(Self.navigationBarBackUnverified)
     case .hung: return .unconfirmed(Self.navigationBarBackHungConfirmation)
@@ -280,6 +293,8 @@ extension RunnerTests {
     var poppedBy: NavigationBarBackPopEvidence?
     var lookupMs = 0.0
     var confirmMs: Double?
+    /// Whether the lookup found no button, waited for the app to go idle, and looked again.
+    var quiescenceRetried = false
 
     var logLine: String {
       func ms(_ value: Double?) -> String { value.map { String(Int($0.rounded())) } ?? "-" }
@@ -290,6 +305,7 @@ extension RunnerTests {
         "lookupMs=\(ms(lookupMs))",
         "confirmMs=\(ms(confirmMs))",
         "poppedBy=\(poppedBy?.rawValue ?? "-")",
+        "quiescenceRetried=\(quiescenceRetried ? "yes" : "no")",
       ].joined(separator: " ")
     }
   }
@@ -450,6 +466,12 @@ extension RunnerTests {
     }
   }
 
+  /// How far, in points, a live frame may sit from its snapshot frame and still be the same frame.
+  /// The two come from different reads, and UIKit can rest a bar a rounding error off a whole
+  /// point (y 62.000000000000014 after a large title bounces back), which the reads then report
+  /// with different last digits. A moving button is off by far more: one pixel is a third of a point.
+  static let navigationBarBackLiveFrameTolerance: CGFloat = 0.01
+
   /// Whether `state` holds the live button. A live frame is in screen points, and a snapshot frame
   /// is in the window's own space, which a placed iPad window starts off the screen origin (#3899).
   static func navigationBarBackState(
@@ -457,9 +479,11 @@ extension RunnerTests {
     holdsButton button: CGRect,
     geometry: SurfaceGeometry
   ) -> Bool {
-    state.backButtonFrames.contains { frame in
+    let tolerance = navigationBarBackLiveFrameTolerance
+    return state.backButtonFrames.contains { frame in
       let origin = geometry.screenPoint(from: SurfacePoint<WindowContentSpace>(frame.origin)).point
-      return CGRect(origin: origin, size: frame.size) == button
+      return abs(origin.x - button.minX) <= tolerance && abs(origin.y - button.minY) <= tolerance
+        && abs(frame.width - button.width) <= tolerance && abs(frame.height - button.height) <= tolerance
     }
   }
 
@@ -920,7 +944,12 @@ extension RunnerTests {
         )
       )
     }
-    return Self.backSwipeOutcome(observation: observation)
+    let outcome = Self.backSwipeOutcome(observation: observation)
+    if case .performed = outcome {
+      // UIKit drops a touch that lands in the pop animation, and a simulator tap comes right after.
+      _ = waitForAppQuiescenceIfSupported(app)
+    }
+    return outcome
   }
 
   /// One back sample, with its capture time kept for the trace.
