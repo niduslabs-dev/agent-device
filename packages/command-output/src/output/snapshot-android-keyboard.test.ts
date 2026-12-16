@@ -112,7 +112,7 @@ test('formatSnapshotText folds the Android input method window into one notice w
     /^Collapsed 4 Android keyboard nodes \(keyboard covers y 1517-2400\); keyboard enter sends Return and keyboard dismiss hides the keyboard\. Snapshot JSON lists every keyboard key\.$/m,
   );
   assert.doesNotMatch(text, /@e[2-5] /);
-  assert.match(text, /^@e1 \[text\] "10:08"$/m);
+  assert.match(text, /^@e1 \[text\] "10:08" \(0,0,100,60\)$/m);
   assert.match(text, /^@e6 \[text-field\] "Search settings" \[focused\]/m);
 });
 
@@ -120,14 +120,14 @@ test('formatSnapshotText keeps every Android keyboard key where keyboard dismiss
   const text = formatResult(androidKeyboardCapture({ enter: true }));
 
   assert.doesNotMatch(text, /Collapsed \d+ Android keyboard/);
-  assert.match(text, /^@e4 \[group\] "Search"$/m);
+  assert.match(text, /^@e4 \[group\] "Search" \(900,2150,180,150\)$/m);
 });
 
 test('formatSnapshotText keeps every Android keyboard key where keyboard enter is not served', () => {
   const text = formatResult(androidKeyboardCapture({ dismiss: true }));
 
   assert.doesNotMatch(text, /Collapsed \d+ Android keyboard/);
-  assert.match(text, /^@e4 \[group\] "Search"$/m);
+  assert.match(text, /^@e4 \[group\] "Search" \(900,2150,180,150\)$/m);
 });
 
 test('formatSnapshotText keeps every Android keyboard node in raw output', () => {
@@ -166,5 +166,5 @@ test('formatSnapshotText keeps a keyboard-owned node outside the input method wi
   const text = formatResult({ ...androidKeyboardCapture(), nodes: [hostedControl] });
 
   assert.doesNotMatch(text, /Collapsed \d+ Android keyboard/);
-  assert.match(text, /^@e1 \[button\] "Done"$/m);
+  assert.match(text, /^@e1 \[button\] "Done" \(300,540,80,40\)$/m);
 });

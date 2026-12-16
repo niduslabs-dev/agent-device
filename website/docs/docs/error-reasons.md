@@ -597,6 +597,7 @@ These reasons can come from more than one command.
 | Reason | Meaning |
 | --- | --- |
 | `android-input-budget-exhausted` | The request had no room left for one helper input attempt, so nothing was sent. |
+| `android_emulator_grpc_input_failed` | A call failed after earlier steps reached the emulator, so the gesture may have partly landed. |
 
 ### Android snapshot helper
 
@@ -898,6 +899,7 @@ These reasons can come from more than one command.
 | --- | --- |
 | `provider_inventory_contract_violation` | A provider's inventory answer was shaped outside the contract it registers under. |
 | `device_inventory_context_unavailable` | Inventory was reached outside a request, so no request scope carries its gateways. |
+| `device_not_booted` | `--device` names a stopped emulator; the hint carries the exact boot command. |
 | `ios_simulator_device_set_outside_daemon_set` | The request names an iOS simulator device set other than the one this daemon reaches. |
 
 ### Device shell
@@ -994,6 +996,12 @@ These reasons can come from more than one command.
 | Reason | Meaning |
 | --- | --- |
 | `provider-runtime-interactor-missing` | The selected provider owns this operation but exposes no bound interactor for it. |
+
+### Ios simulator input
+
+| Reason | Meaning |
+| --- | --- |
+| `simulator-hid-outcome-unknown` | The guest took the touch but did not confirm it, so it may have landed. |
 
 ### Leases
 

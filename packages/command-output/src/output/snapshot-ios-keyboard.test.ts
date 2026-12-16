@@ -34,12 +34,12 @@ test('formatSnapshotText folds the iOS keyboard into one notice where keyboard e
 
   assert.doesNotMatch(text, /\[key\]/);
   assert.doesNotMatch(text, /"Next keyboard"|"Dictate"|"inputView"|"SystemInputAssistantView"/);
-  assert.equal(text.match(/^ *@e\d+ \[keyboard\]$/gm)?.length, 1);
+  assert.equal(text.match(/^ *@e\d+ \[keyboard\](?: \([\d.,-]+\))?$/gm)?.length, 1);
   assert.match(
     text,
     /^Collapsed 49 iOS keyboard nodes \(keyboard covers y 546-874\); keyboard enter sends Return\. Snapshot JSON lists every keyboard key\.$/m,
   );
-  assert.match(text, /^ {4}@e11 \[text-field\] "kit" \[editable\]$/m);
+  assert.match(text, /^ {4}@e11 \[text-field\] "kit" \[editable\](?: \([\d.,-]+\))?$/m);
   // The QuickType scroll wrapper under a removed assistant host keeps its place beside the
   // keyboard instead of nesting under the last tab button.
   assert.match(text, /^ {2}@e36 \[scroll-area\]/m);
@@ -135,8 +135,8 @@ test('formatSnapshotText keeps the Return key of a WebDriver iOS keyboard', () =
   });
 
   assert.doesNotMatch(text, /Collapsed \d+ iOS keyboard/);
-  assert.match(text, /^ {4}@e6 \[button\] "search"$/m);
-  assert.match(text, /^ {4}@e4 \[key\] "q"$/m);
+  assert.match(text, /^ {4}@e6 \[button\] "search" \(290,780,96,42\)$/m);
+  assert.match(text, /^ {4}@e4 \[key\] "q" \(3,590,35,42\)$/m);
 });
 
 test('formatSnapshotText keeps every iOS keyboard node in raw output', () => {
